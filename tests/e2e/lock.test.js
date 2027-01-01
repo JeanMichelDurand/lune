@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { openApp } from './helpers.js';
 import {
   MOCKUP_HISTORY, PIN, at, background, bodyText, button, heading, launched, patchModule, typePin, using,
 } from './ui-helpers.js';
@@ -156,26 +157,40 @@ test('forgotten PIN: erase after confirmation, back to the first launch', () =>
     await button(page, 'Commencer').waitFor();
   }));
 
+/** Edits the stored vault record. `edit`: 'damage' or 'newer'. */
+const editRecord = (page, edit) => page.evaluate((name) => new Promise((resolve, reject) => {
+  const change = { damage: (r) => { r.data.ct[0] ^= 1; }, newer: (r) => { r.v = 2; } }[name];
+  const req = indexedDB.open('lune', 1);
+  req.onerror = reject;
+  req.onsuccess = () => {
+    const store = req.result.transaction('kv', 'readwrite').objectStore('kv');
+    store.get('vault').onsuccess = (e) => {
+      change(e.target.result);
+      store.put(e.target.result, 'vault').onsuccess = () => { req.result.close(); resolve(); };
+    };
+  };
+}), edit);
+
 test('damaged data: an explanation instead of a blank screen', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
     const { page } = app;
-    await page.evaluate(() => new Promise((resolve, reject) => {
-      const req = indexedDB.open('lune', 1);
-      req.onerror = reject;
-      req.onsuccess = () => {
-        const store = req.result.transaction('kv', 'readwrite').objectStore('kv');
-        store.get('vault').onsuccess = (e) => {
-          const record = e.target.result;
-          record.data.ct[0] ^= 1;
-          store.put(record, 'vault').onsuccess = () => { req.result.close(); resolve(); };
-        };
-      };
-    }));
+    await editRecord(page, 'damage');
     await page.reload();
     await heading(page, 'Entrez votre code');
     await typePin(page);
     await page.getByText('Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.').waitFor();
     await button(page, 'Effacer les données de ce téléphone').waitFor();
+  }));
+
+test('data in an unknown format is never called damaged, nor offered for erasing', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await editRecord(page, 'newer');
+    await page.reload();
+    await heading(page, 'Entrez votre code');
+    await typePin(page);
+    await page.getByText(/Lune ne reconnaît pas le format des données/).waitFor();
+    assert.deepEqual(await page.getByRole('button').allInnerTexts(), ['Réessayer']);
   }));
 
 test('a wrong phone clock: an error, no way to erase, and the data is intact afterwards', () =>
@@ -224,3 +239,31 @@ test('the back gesture returns to the home screen, and the address never changes
     await heading(page, 'Janvier 2027');
     assert.equal(page.url(), app.url);
   }));
+
+test('a share link that arrives during start-up is not covered by another screen', async () => {
+  // A stand-in for the shared view, and a slow storage.
+  const withView = (source) => source.replace(/export async function openSharedView[\s\S]*$/, `
+    export async function openSharedView(root) {
+      if (!window.location.hash.startsWith('#s=')) return false;
+      await new Promise((r) => setTimeout(r, 100));
+      root.replaceChildren(Object.assign(document.createElement('h1'), { textContent: 'shared' }));
+      return true;
+    }`);
+  const slow = (source) => source.replace('async function exists() {', `async function exists() {
+    window.asked = true;
+    await new Promise((r) => setTimeout(r, 400));`);
+  await using(openApp({ now: at('2027-01-01') }), async (app) => {
+    const { page } = app;
+    page.setDefaultTimeout(10000);
+    await patchModule(app, 'ui/share-actions.js', withView);
+    await patchModule(app, 'store/vault.js', slow);
+    for (const delay of [0, 330]) { // the link arrives early, or just before the end
+      await page.goto('about:blank');
+      await page.goto(app.url);
+      await page.waitForFunction(() => window.asked);
+      await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)).then(() => { window.location.hash = '#s=x'; }), delay);
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('#app').innerText(), 'shared', `link after ${delay} ms`);
+    }
+  });
+});

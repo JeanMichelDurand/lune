@@ -39,7 +39,7 @@ const SCREENS = {
  *   go(screen), lock(), reload()
  */
 const ctx = { data: null, cycle: null, today: null, view: {}, hasPin: true, commit, sync, go, lock, reload };
-const app = { show, enter, start };
+const app = { show, enter, start, showRetry };
 let screen = null;
 let session = 0; // changes at every lock, so that work in progress does not outlive it
 
@@ -269,29 +269,44 @@ setInterval(newDay, 30000);
 
 // ---------- Start-up ----------
 
+// Resolves with true once a shared view is on screen.
+let sharedView = Promise.resolve(false);
+
 async function start() {
   forget();
+  const mine = session;
   // A share link comes first: the partner's phone has no vault and must see no PIN screen.
-  if (await openSharedView(root)) return;
+  sharedView = openSharedView(root);
+  // One can also arrive while the vault is being read: nothing may then be drawn over it.
+  const overtaken = async () => (await sharedView) || mine !== session;
+  if (await overtaken()) return;
   try {
-    if (!(await vault.exists())) return showWelcome(app);
-    ctx.hasPin = (await vault.lockKind()) !== 'none';
-    if (ctx.hasPin) return showLock(app);
+    const present = await vault.exists();
+    const hasPin = present && (await vault.lockKind()) !== 'none';
+    if (await overtaken()) return;
+    if (!present) return showWelcome(app);
+    ctx.hasPin = hasPin;
+    if (hasPin) return showLock(app);
   } catch {
+    if (await overtaken()) return;
     return showRetry(fr.errors.storage);
   }
   try {
-    enter(await vault.unlock());
+    const data = await vault.unlock();
+    if (await overtaken()) return;
+    enter(data);
   } catch (err) {
+    if (await overtaken()) return;
     // Only damaged data leads to the screen that offers to erase.
     if (err.message === 'corrupt') showCorrupt(app);
-    else showRetry(fr.errors.storage);
+    else showRetry(err.message === 'unsupported-version' ? fr.errors.unknownFormat : fr.errors.storage);
   }
 }
 
 window.addEventListener('hashchange', async () => {
   // A link opened while the app is already running does not reload the page.
-  if (await openSharedView(root)) {
+  sharedView = openSharedView(root);
+  if (await sharedView) {
     const view = [...root.childNodes];
     forget();
     root.replaceChildren(...view);

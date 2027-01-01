@@ -320,6 +320,7 @@ export const fr = {
     generic: "Quelque chose n'a pas fonctionné. Réessayez.",
     corrupt: 'Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.',
     unreadable: "Vos données n'ont pas pu être lues. Vérifiez la date du téléphone, puis réessayez. Rien n'a été modifié.",
+    unknownFormat: "Lune ne reconnaît pas le format des données de ce téléphone. Rien n'a été effacé.",
     retry: 'Réessayer',
     corruptNext: 'Effacez d\'abord les données de ce téléphone, puis choisissez votre sauvegarde.',
     notSaved: "Rien n'a été enregistré\u00a0: le stockage du téléphone n'est pas disponible.",
