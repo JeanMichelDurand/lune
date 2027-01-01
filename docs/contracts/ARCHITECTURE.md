@@ -170,8 +170,8 @@ included.
 Dedicated origin: browser storage belongs to a whole origin (`<account>.github.io`), not to a
 path. Another Pages site on the same account could read or delete the encrypted vault and the
 offline cache. The owner's account already hosts one, so Lune **must be published on an origin
-of its own** (another account or organisation, or its own domain), chosen before the first
-real use: changing origin later means moving the data with a backup. As a second protection,
+of its own**. The owner chose the GitHub organisation `Kpiforge`, which must host no other
+Pages site. The repository moves there after the final reviews and before the first real use: changing origin later means moving the data with a backup. As a second protection,
 `sw.js` names its caches `lune-<hash>` and deletes only caches with that prefix. Nothing in
 the app depends on the host name or on the path.
 
