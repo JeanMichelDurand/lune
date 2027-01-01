@@ -162,10 +162,12 @@ opening**, when the phone is online, the browser itself asks the host for `sw.js
 for an update. Nothing else is requested and no user data is sent, but the host can see the
 IP address and the time. The app cannot switch this off.
 
-Lost cache: if `index.html` is missing from the cache, `sw.js` calls
-`registration.unregister()` and returns an error, so that the next opening loads the app as
-on a first visit. Without this, the only way out would be to clear the site's data, vault
-included.
+Lost cache: when the page is requested, `sw.js` first checks that every `.html`, `.js` and
+`.css` file of its list is present in its cache. If one is missing or unreadable, it calls
+`registration.unregister()` and returns an error, so that the next opening loads the whole app
+as on a first visit, vault intact. (Checking at page level matters: a blank page that still
+runs `offline.js` would register the worker again and cancel the repair.) Without this, the
+only way out would be to clear the site's data, vault included.
 
 Dedicated origin: browser storage belongs to a whole origin (`<account>.github.io`), not to a
 path. Another Pages site on the same account could read or delete the encrypted vault and the
