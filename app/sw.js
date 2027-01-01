@@ -3,7 +3,7 @@
 // A new version waits until no window of the app is open: there is no skipWaiting on purpose.
 
 // <generated> by `npm run update-sw`, do not edit by hand
-const VERSION = '5b86980fc626af79';
+const VERSION = '832fa948ab0e1ce7';
 const FILES = {
   'css/app.css': 'sha256-LThbEKA4UJw5koGHPVgPpEuJSf2vlZpkuqH3kZN9z9s=',
   'fonts/LICENSE-inter.txt': 'sha256-W5MhpCmM/razQ1QWShw6/D2xFFaZhMUCubNdmI/VjFc=',
@@ -25,10 +25,11 @@ const FILES = {
   'js/main.js': 'sha256-8t4Gp6tvTg8URAwThdM6MEc1er89p2xwP4ufoEoBXa8=',
   'js/offline.js': 'sha256-YCbvDp62oif7psnJMEaQIOPoBLPx+eSFO0X4SUUGMIo=',
   'js/share/link.js': 'sha256-LNhHVbl3WrmuIN/EBa04n7BcyRbdZld0Z1PxO2yNjUo=',
-  'js/store/backup.js': 'sha256-C0QA7xPvTvJtSAu2KLdmWp1LyoYH3crzQjEpsZQJ0IA=',
+  'js/store/backup.js': 'sha256-8ZzKYAVGZwUkx+G2kuWvvGJfWob0GQJwWJxncOI8rvM=',
   'js/store/envelope.js': 'sha256-AgUGMS8kuDPTc9X2p4pcBeQ060ZdRLyyoPnoImfbeM8=',
   'js/store/kdf.js': 'sha256-88LHKMWRn8/fFcE3xk6wqwhgW0K8Owe6mm+utROL1Po=',
-  'js/store/vault.js': 'sha256-tAvCaQOj6GpWjnntX5fboAgVSMrimikPy2ijtqdzvmc=',
+  'js/store/plaintext.js': 'sha256-8PxFxoO1+z8BbBH9klSUiMUIbBQD1UDJcqMWqY1LEm8=',
+  'js/store/vault.js': 'sha256-xE55Lb3netJhE53xJksMDyz30hJtw+BbBEODLDd/UJ8=',
   'js/ui/backup-advice.js': 'sha256-HoUTngdmvs9MxjHbLU3U2+URg8rh3e+phOwhYNI90T0=',
   'js/ui/backup-export.js': 'sha256-564Lpw4MjT5qeSdxQWeFyl5GOjCi+Wc76FIo3vzOwDI=',
   'js/ui/backup-file.js': 'sha256-pCPbI7QarlbvYYwij9b8vKs+2LZUTB+IipWHnmxgNyc=',

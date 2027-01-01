@@ -2,6 +2,7 @@
 // A random data key encrypts the data; the "key slot" protects that data key. Only the key
 // slot section below knows that a PIN exists.
 import { ITERATIONS, IV_BYTES, SALT_BYTES, TAG_BYTES, deriveKey, iterationsAllowed, randomBytes } from './kdf.js';
+import { toPaddedJson } from './plaintext.js';
 
 const DB = 'lune';
 const STORE = 'kv';
@@ -186,12 +187,6 @@ async function attempt(pin, extractable) {
 
 const DATA_AAD = 'lune/vault/v1/data';
 
-/** Serialised at once, so that a later change to the object by the caller has no effect. */
-function serialise(data) {
-  if (data === null || typeof data !== 'object') throw new Error('invalid-data');
-  return utf8.encode(JSON.stringify(data));
-}
-
 async function sealData(dek, plaintext) {
   const iv = randomBytes(IV_BYTES);
   return { iv, ct: new Uint8Array(await crypto.subtle.encrypt(gcm(iv, DATA_AAD), dek, plaintext)) };
@@ -250,7 +245,7 @@ export async function lockKind() {
 /** First launch. Leaves the vault unlocked. Never overwrites an existing vault ('conflict'). */
 export async function create(pin, data) {
   if (!isPin(pin)) throw new Error('invalid-pin');
-  const plaintext = serialise(data);
+  const plaintext = toPaddedJson(data); // at once: the caller may change the object later
   const startedAt = locks;
   return enqueue(async () => {
     const fresh = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
@@ -319,7 +314,7 @@ export async function load() {
 export async function save(data) {
   const current = session;
   if (!current) throw new Error('locked');
-  const plaintext = serialise(data);
+  const plaintext = toPaddedJson(data); // at once: the caller may change the object later
   return enqueue(async () => {
     current.link.base = await replace(current.link.base, { data: await sealData(current.dek, plaintext) });
   });
