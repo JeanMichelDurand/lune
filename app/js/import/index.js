@@ -8,6 +8,8 @@ const ENTRY = 'measurements.json';
 /** Another app is one more line here, with its `detect` and `parse`. */
 const ADAPTERS = [{ source: 'clue', ...clue }];
 
+/** Far more than a lifetime: a longer list is not a history, and would freeze the merge. */
+const MAX_PERIODS = 1000;
 /** Days of bleeding at most this far apart belong to the same period. */
 const MAX_STEP = 3;
 /** A period lasts at most 14 days (DATA.md): end − start <= 13. */
@@ -47,5 +49,7 @@ export async function readImportFile(bytes, { password, today }) {
   const { days, unknownCount } = adapter.parse(json, today);
   // Period values that are all unknown mean that the format changed, not that there are none.
   if (days.length === 0) throw new Error(unknownCount > 0 ? 'unknown-format' : 'no-periods');
-  return { source: adapter.source, periods: toPeriods(days, today), unknownCount };
+  const periods = toPeriods(days, today);
+  if (periods.length > MAX_PERIODS) throw new Error('too-large');
+  return { source: adapter.source, periods, unknownCount };
 }

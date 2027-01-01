@@ -245,10 +245,25 @@ test('unsupported archives', async () => {
 });
 
 test('size limits', async () => {
-  await code(read(new Uint8Array(20 * MB + 1)), 'too-large');
-  await code(readEntry(new Uint8Array(20 * MB + 1), NAME), 'too-large');
-  await code(read(zip([{ data: DATA, size: 50 * MB + 1 }])), 'too-large');
-  await code(read(zip([{ data: Buffer.alloc(51 * MB) }])), 'too-large');
+  await code(read(new Uint8Array(10 * MB + 1)), 'too-large');
+  await code(readEntry(new Uint8Array(10 * MB + 1), NAME), 'too-large');
+  await code(read(zip([{ data: DATA, size: 20 * MB + 1 }])), 'too-large');
+  await code(read(zip([{ data: Buffer.alloc(21 * MB) }])), 'too-large');
+});
+
+test('at most 1,000 periods', async () => {
+  const many = (n) => json(Array.from({ length: n }, (_, i) => entry(addDays('2010-01-01', 4 * i))));
+  const { periods } = await read(many(1000));
+  assert.equal(periods.length, 1000);
+  assert.equal(mergePeriods(emptyData(), periods, TODAY).added, 1000);
+  await code(read(many(1001)), 'too-large');
+});
+
+test('an encrypted entry too short for its 12-byte header', async () => {
+  for (const length of [0, 11]) {
+    const bytes = zip([{ data: DATA, flags: 1, packed: Buffer.alloc(length) }]);
+    await code(read(bytes, PASSWORD), 'bad-zip');
+  }
 });
 
 test('a ZIP bomb that lies about its size is stopped while it inflates', async () => {
@@ -334,11 +349,15 @@ test('spotting and none are ignored and not counted; an unknown option is counte
   assert.deepEqual(result, { source: 'clue', periods: EXPECTED, unknownCount: 4 });
 });
 
-test('dates: first 10 characters, sorted, distinct; invalid and future ones skipped', () => {
+test('dates: first 10 characters, sorted, distinct; unreadable ones counted, future ones skipped', async () => {
   const list = ['2026-04-21', '2026-04-20', '2026-02-30', '2026-01-06T23:00:00Z', '2026-01-05', '2026-01-06', 'x', 20260105, null]
     .map((date) => entry(date));
   assert.deepEqual(parse([null, 3, [], ...list], TODAY),
-    { days: ['2026-01-05', '2026-01-06', '2026-04-20'], unknownCount: 0 });
+    { days: ['2026-01-05', '2026-01-06', '2026-04-20'], unknownCount: 4 });
+  // Without bleeding, the date of an entry does not matter.
+  assert.deepEqual(parse([entry('x', 'none'), entry('x', 'spotting')], TODAY), { days: [], unknownCount: 0 });
+  await code(read(json([entry('2026-04-21')])), 'no-periods');
+  await code(read(json([entry('x')])), 'unknown-format');
 });
 
 test('files that are not recognised', async () => {
