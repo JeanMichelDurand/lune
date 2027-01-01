@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays } from '../../app/js/core/dates.js';
 import { INFO_ZIP, INFO_ZIP_PASSWORD } from '../fixtures/clue.js';
-import { at, background, bodyText, button, createPin, heading, launched, openAppAt, reopen, typePin, using } from './ui-helpers.js';
+import { at, background, bodyText, button, createPin, heading, launched, openAppAt, patchModule, reopen, typePin, using } from './ui-helpers.js';
 
 const TODAY = '2026-04-01';
 const ENTRY = 'Importer depuis une autre application';
@@ -63,7 +63,7 @@ test('Historique: a ZIP with a password, wrong then right, preview, import, seco
     const preview = await sheet.innerText();
     assert.match(preview, /du 5 janvier 2026 au 6 mars 2026/);
     assert.match(preview, /3 seront ajoutées/);
-    assert.doesNotMatch(preview, /reconnue|complétée/);
+    assert.doesNotMatch(preview, /reconnue|complétée|déjà saisies/);
     assert.equal(await page.locator('.rows').count(), 0); // nothing before the confirmation
     await button(sheet, 'Importer').tap();
     await page.getByText('Historique importé.').waitFor();
@@ -143,12 +143,58 @@ test('files that cannot be used are explained, and another one can be chosen', (
       await pick(page, { name: 'x', mimeType: '', buffer });
       await sheet.getByText(message).waitFor();
     };
-    await refused(Buffer.from('hello'), "Ce fichier ne contient pas d'historique reconnu.");
+    await refused(Buffer.from('hello'),
+      "Ce fichier ne contient pas d'historique reconnu. Choisissez le fichier ZIP reçu de Clue, sans le modifier.");
     await refused(Buffer.from('[]'), 'Aucune date de règles dans ce fichier.');
     await refused(ZIP.buffer.subarray(0, 300), 'Ce fichier est endommagé ou illisible.');
     await refused(Buffer.alloc(10 * 1024 * 1024 + 1), 'Ce fichier est trop volumineux.');
     await pick(page, jsonFile(run('2026-01-05', 5)));
     await sheet.getByText('1 période de règles trouvée').waitFor();
+  }));
+
+test('a file that the phone cannot read', () =>
+  using(launched(TODAY), async ({ page }) => {
+    await openHistory(page);
+    const sheet = await openSheet(page);
+    await page.evaluate(() => {
+      window.original = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    });
+    await pick(page, ZIP);
+    await sheet.getByText('Ce fichier est endommagé ou illisible.').waitFor();
+    await page.evaluate(() => { File.prototype.arrayBuffer = window.original; });
+    await pick(page, ZIP);
+    await sheet.getByLabel('Mot de passe du fichier').waitFor();
+  }));
+
+test('while the save runs: a second tap does nothing, and it cannot be cancelled', () =>
+  using(openAppAt(TODAY), async (app) => {
+    const { page } = app;
+    await patchModule(app, 'store/vault.js', (source) => source.replace('export async function save(data) {',
+      `export async function save(data) {
+        window.saves = (window.saves ?? 0) + 1;
+        await new Promise((done) => { window.finishSave = done; });`));
+    await page.reload();
+    await createPin(page);
+    await button(page, 'Plus tard').tap();
+    await openHistory(page);
+    const sheet = await openSheet(page);
+    await pick(page, jsonFile(run('2026-01-05', 5)));
+    const box = await button(sheet, 'Importer').boundingBox();
+    const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await tap();
+    await tap();
+    await page.waitForFunction(() => window.finishSave);
+    assert.equal(await button(sheet, 'Annuler').isDisabled(), true);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert.equal(await sheet.isVisible(), true);
+    assert.equal(await page.evaluate(() => window.saves), 1);
+    await page.evaluate(() => window.finishSave());
+    await page.getByText('Historique importé.').waitFor();
+    await gone(page);
+    assert.equal(await page.evaluate(() => window.saves), 1);
+    assert.deepEqual(await rows(page), ['5 janvier 2026']);
   }));
 
 test('a failed save says that nothing was recorded, and can be tried again', () =>
@@ -160,6 +206,7 @@ test('a failed save says that nothing was recorded, and can be tried again', () 
     await breakStorage(page);
     await button(sheet, 'Importer').tap();
     await sheet.getByText(/Rien n'a été enregistré/).waitFor();
+    assert.equal(await button(sheet, 'Annuler').isDisabled(), false);
     await repairStorage(page);
     await button(sheet, 'Importer').tap();
     await page.getByText('Historique importé.').waitFor();
@@ -256,6 +303,7 @@ test('first launch: typed dates are saved with the import, and win over the file
     await pick(page, ZIP);
     await typePassword(page, INFO_ZIP_PASSWORD);
     await sheet.getByText('2 seront ajoutées').waitFor();
+    await sheet.getByText('Les dates déjà saisies seront aussi enregistrées.').waitFor();
     await button(sheet, 'Importer').tap();
     await page.locator('.home').waitFor();
     await openHistory(page);
