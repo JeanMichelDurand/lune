@@ -326,6 +326,12 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 /* The welcome screen has its buttons at the bottom: messages go to the top. */
 #app:has(.welcome) ~ .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top)); }
 
+/* ---------- Cover (js/ui/cover.js) ---------- */
+/* An open dialog is always above the rest of the page: it becomes transparent instead. */
+.cover { display: none; position: fixed; inset: 0; z-index: 3; align-items: center; justify-content: center; background: var(--bg); color: var(--period); }
+.covered .cover { display: flex; }
+.covered dialog, .covered dialog::backdrop { opacity: 0 !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }

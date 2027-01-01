@@ -20,8 +20,9 @@ export async function askPassphrase({ title, text, choose, use, wrong = fr.share
     const errorId = uid('error');
     const error = h('p', { class: 'error', id: errorId, role: 'alert' });
     const field = (label) => {
+      // one-time-code: otherwise Chrome may offer to save the secret in the Google account.
       const input = h('input', {
-        type: 'password', id: uid('pass'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+        type: 'password', id: uid('pass'), autocomplete: 'one-time-code', autocapitalize: 'none', spellcheck: 'false',
         'aria-describedby': errorId, oninput: () => { error.textContent = ''; },
         onkeydown: (e) => { if (e.key === 'Enter') submit(); },
       });

@@ -225,9 +225,10 @@ export const fr = {
     badPassphrase: 'La phrase secrète ne correspond pas.',
     badPassphraseOrFile: 'La phrase secrète ne correspond pas, ou le fichier est endommagé.',
     calendarTitle: "Rappel dans l'agenda",
-    calendarText: "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre.",
+    calendarText:
+      "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre. Cet agenda est souvent synchronisé avec votre compte.",
     addToCalendar: "Ajouter à l'agenda",
-    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    privacy: "Vos données restent sur ce téléphone, chiffrées. Aucun compte, aucune publicité. Rien n'en sort sans votre accord.",
     changePin: 'Changer le code',
     lockNow: 'Verrouiller',
   },
@@ -249,7 +250,8 @@ export const fr = {
     unlockTitle: 'Entrez votre code',
     createTitle: 'Choisissez un code à 6 chiffres',
     confirmTitle: 'Confirmez votre code',
-    createText: "Il vous sera demandé à chaque ouverture et protège vos données sur ce téléphone.",
+    createText:
+      "Il vous sera demandé à l'ouverture. Il protège vos données d'un regard indiscret, mais pas d'un expert qui copierait le contenu du téléphone.",
     unrecoverable:
       'Un code oublié ne peut pas être retrouvé. Sans lui, seules vos sauvegardes permettent de récupérer vos données.',
     wrong: 'Code incorrect.',
@@ -273,7 +275,7 @@ export const fr = {
   welcome: {
     title: 'Lune',
     text: 'Un suivi de cycle simple et privé.',
-    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    privacy: "Vos données restent sur ce téléphone, chiffrées. Aucun compte, aucune publicité. Rien n'en sort sans votre accord.",
     begin: 'Commencer',
     restore: 'Restaurer une sauvegarde',
     pastTitle: 'Vos dernières règles',

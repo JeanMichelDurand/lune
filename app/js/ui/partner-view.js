@@ -6,6 +6,7 @@ import { fr, titleDate, dateRange } from '../fr.js';
 import { compare, diffDays, today } from '../core/dates.js';
 import { projectCycle } from '../core/predict.js';
 import { isShareFragment, readShareFragment, openShare } from '../share/link.js';
+import { beforeUncover } from './cover.js';
 import { cycleRing, emptyRing, ringLegend } from './ring.js';
 
 const NEW_DAY_CHECK_MS = 30000;
@@ -117,6 +118,7 @@ function watchBackground(onLong, signal) {
     if (hiddenFor > ASK_AGAIN_AFTER_MS || hiddenFor < 0) onLong();
   };
   document.addEventListener('visibilitychange', check, { signal });
+  beforeUncover(check, signal); // whatever event comes first; a second call does nothing
   signal.addEventListener('abort', () => clearTimeout(timer));
   check(); // the link may open in a background tab
 }
@@ -135,7 +137,7 @@ function passphraseScreen({ submit, leave }) {
   const t = fr.partner;
   const error = h('p', { class: 'error', id: uid('error'), role: 'alert' });
   const input = h('input', {
-    type: 'password', id: uid('pass'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+    type: 'password', id: uid('pass'), autocomplete: 'one-time-code', autocapitalize: 'none', spellcheck: 'false',
     'aria-describedby': error.id, oninput: () => { error.textContent = ''; },
     onkeydown: (e) => { if (e.key === 'Enter') go(); },
   });

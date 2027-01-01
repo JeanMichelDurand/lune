@@ -51,13 +51,49 @@ const JS_RULES = [
   [/\b(localStorage|sessionStorage|cookieStore|getDirectory)\b|document\.cookie/g, 'forbidden storage'],
   [/\bindexedDB\b/g, 'indexedDB outside the vault', ONLY_IN('js/store/vault.js')],
   [/(?<!['"])\bcaches\b/g, 'Cache API outside sw.js', ONLY_IN('sw.js')],
-  [/\b(window|globalThis|self|document|location)\s*\[/g, 'computed access to a global'],
+  [/\b(window|globalThis|self|document|location|navigation)\s*\[/g, 'computed access to a global'],
   [/\beval\s*\(|\bFunction\s*\(|\bDOMParser\b|setHTMLUnsafe|insertAdjacentHTML|document\.write/g, 'dynamic code or HTML injection'],
   [/\b(innerHTML|outerHTML|srcdoc)\b/g, 'HTML injection'],
   [/\bwindow\.open\b|\blocation\s*\.\s*(assign|replace)\b|\blocation(\s*\.\s*(href|host|hostname|search|pathname|hash))?\s*=(?!=)/g, 'navigation'],
+  [/\bnavigation\s*\.\s*navigate\b|\b(self|globalThis|top|parent|frames)\s*\.\s*open\b/g, 'navigation'],
   [/\.href\s*=(?!=)|setAttribute\(\s*['"]href/g, 'href set outside js/ui/download.js', ONLY_IN('js/ui/download.js')],
   [/\bconsole\b/g, 'console output'],
 ];
+
+/** True when the module itself defines or imports an `open`, so that `open(` is not window.open. */
+function hasOwnOpen(text) {
+  if (/\b(?:function|const|let)\s+open\b/.test(text)) return true;
+  return [...text.matchAll(/\bimport\s*\{([^}]*)\}/g)].some(([, names]) =>
+    names.split(',').some((name) => name.trim().split(/\s+as\s+/).at(-1) === 'open'));
+}
+
+/** The text from `start` to the bracket that closes the call, strings skipped. */
+function restOfCall(text, start) {
+  let depth = 1;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (c === "'" || c === '"' || c === '`') {
+      while (++i < text.length && text[i] !== c) if (text[i] === '\\') i++;
+    } else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c) && --depth === 0) return text.slice(start, i);
+  }
+  return text.slice(start);
+}
+
+/**
+ * h('a' | 'link' | 'meta' | 'iframe' | 'script', …): an address must be a plain string, and the
+ * properties must be written in place, otherwise nothing can be checked.
+ */
+function scanAddresses(file, text) {
+  for (const m of text.matchAll(/\bh\(\s*(['"`])(a|link|meta|iframe|script)\1\s*(,?)/g)) {
+    const props = m[3] ? restOfCall(text, m.index + m[0].length).trim() : '';
+    const literal = /(['"]?)\b(?:href|src|content)\1\s*:\s*(?:'[^'\\]*'|"[^"\\]*")\s*(?=[,}])/g;
+    const unsafe = props.startsWith('{')
+      ? /\b(?:href|src|content)\b|\.\.\.|\{\s*\[|,\s*\[/.test(props.replace(literal, ''))
+      : !/^(?:$|(?:null|undefined)\b)/.test(props);
+    if (unsafe) report(file, text.slice(0, m.index).split('\n').length, `address built at runtime: h('${m[2]}', …)`);
+  }
+}
 
 for (const file of walk(APP)) {
   const ext = path.extname(file);
@@ -73,6 +109,10 @@ for (const file of walk(APP)) {
     for (const [regex, message, allowed] of JS_RULES) {
       if (!allowed?.has(rel(file))) scan(file, text, regex, message);
     }
+  }
+  if (ext === '.js' || ext === '.mjs') {
+    if (!hasOwnOpen(text)) scan(file, text, /(?<![.\w$])open\s*\(/g, 'window.open');
+    scanAddresses(file, text);
   }
   if (ext === '.css') scan(file, text, /@import\b/g, '@import in CSS');
   if (ext === '.html' || ext === '.svg') {

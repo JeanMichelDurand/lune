@@ -6,6 +6,7 @@ import { computeCycle } from './core/predict.js';
 import * as vault from './store/vault.js';
 import { h, icon } from './ui/dom.js';
 import { mountMessages, clearMessages, toast } from './ui/messages.js';
+import { beforeUncover, mountCover } from './ui/cover.js';
 import { closeAllSheets, hasOpenSheet } from './ui/sheet.js';
 import { homeScreen } from './ui/home.js';
 import { calendarScreen } from './ui/calendar.js';
@@ -243,7 +244,8 @@ function enter(data, first = 'home') {
 let hiddenAt = null;
 let lockTimer = 0;
 
-document.addEventListener('visibilitychange', () => {
+/** Also called just before the cover goes, whatever event comes first; a second call does nothing. */
+function watchBackground() {
   clearTimeout(lockTimer);
   if (document.visibilityState === 'hidden') {
     hiddenAt = Date.now();
@@ -255,7 +257,7 @@ document.addEventListener('visibilitychange', () => {
   // A negative time means that the clock was changed: lock as well.
   if (hiddenFor > LOCK_AFTER_MS || hiddenFor < 0) lockIfOpen();
   newDay();
-});
+}
 
 function lockIfOpen() {
   if (ctx.data && ctx.hasPin) lock();
@@ -303,7 +305,7 @@ async function start() {
   }
 }
 
-window.addEventListener('hashchange', async () => {
+async function openLink() {
   // A link opened while the app is already running does not reload the page.
   sharedView = openSharedView(root);
   if (await sharedView) {
@@ -311,7 +313,14 @@ window.addEventListener('hashchange', async () => {
     forget();
     root.replaceChildren(...view);
   }
-});
+}
 
-mountMessages();
-start();
+// Draws nothing inside another page, which could trick the user into tapping.
+if (window.top === window.self) {
+  document.addEventListener('visibilitychange', watchBackground);
+  window.addEventListener('hashchange', openLink);
+  mountMessages();
+  beforeUncover(watchBackground);
+  mountCover();
+  start();
+}
