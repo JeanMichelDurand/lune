@@ -48,10 +48,26 @@ test('round trip', async () => {
   assert.deepEqual(await openShare(readShareFragment(hash), PASS), SNAPSHOT);
 });
 
-test('the length of the link does not depend on the content', async () => {
-  const inProgress = await build([{ start: '2026-12-26', end: null }], '2026-12-28');
-  assert.equal(inProgress.length, link.length);
-  assert.equal((await openShare(readShareFragment(new URL(inProgress).hash), PASS)).lastEnd, null);
+test('every valid snapshot gives a link of the same length', async () => {
+  // The JSON length varies only with `lastEnd` (null or a date) and the digits of two lengths,
+  // so these are all the possible lengths, from the shortest to the longest.
+  const jsonLengths = new Set();
+  for (const end of [null, '2026-12-19']) {
+    for (const periodLength of [1, 14]) {
+      for (const margin of [1, 10]) {
+        const cycle = { last: { start: '2026-12-15', end }, cycleLength: 90, periodLength, margin };
+        const built = await buildShareLink(cycle, '2026-12-28', PASS, BASE);
+        assert.equal(built.length, link.length);
+        const bytes = readShareFragment(new URL(built).hash);
+        assert.equal((await open(KIND.SHARE, bytes, PASS)).length, 256);
+        const snapshot = await openShare(bytes, PASS);
+        assert.equal(snapshot.lastEnd, end);
+        jsonLengths.add(JSON.stringify(snapshot).length);
+      }
+    }
+  }
+  assert.ok(jsonLengths.size > 2, 'the unpadded lengths really differ');
+  assert.ok(Math.max(...jsonLengths) < 256);
 });
 
 test('two links with the same content have nothing recognisable in common', async () => {
