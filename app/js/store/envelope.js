@@ -8,6 +8,8 @@ const MAGIC = [0x4c, 0x55, 0x4e, 0x45]; // "LUNE"
 const VERSION = 1;
 const OFFSET = { version: 4, kind: 5, iterations: 6, salt: 10, iv: 26, body: 38 };
 
+const isKind = (kind) => Object.values(KIND).includes(kind);
+
 const MIN_PASSPHRASE = 12; // Unicode code points, after normalisation
 
 const normalise = (passphrase) => passphrase.normalize('NFKC').trim();
@@ -25,7 +27,7 @@ const gcm = (header) => ({
  * Throws Error('weak-passphrase') when the passphrase is too short.
  */
 export async function seal(kind, plaintext, passphrase) {
-  if (kind !== KIND.BACKUP && kind !== KIND.SHARE) throw new Error('bad-format');
+  if (!isKind(kind)) throw new Error('bad-format');
   const secret = normalise(passphrase);
   if ([...secret].length < MIN_PASSPHRASE) throw new Error('weak-passphrase');
   const header = new Uint8Array(OFFSET.body);
@@ -47,7 +49,7 @@ export async function seal(kind, plaintext, passphrase) {
 
 /** Decrypts an envelope of the given kind. Throws Error('bad-format' | 'bad-passphrase'). */
 export async function open(kind, bytes, passphrase) {
-  if (!(bytes instanceof Uint8Array) || bytes.length < OFFSET.body + TAG_BYTES) throw new Error('bad-format');
+  if (!isKind(kind) || !(bytes instanceof Uint8Array) || bytes.length < OFFSET.body + TAG_BYTES) throw new Error('bad-format');
   const header = bytes.slice(0, OFFSET.body);
   const iterations = new DataView(header.buffer).getUint32(OFFSET.iterations, false);
   if (
