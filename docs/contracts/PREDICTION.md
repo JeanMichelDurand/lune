@@ -10,9 +10,10 @@
 3. Window: the **6 most recent** remaining lengths.
 4. Outliers: if the window holds at least 2 lengths, let `m` be their median (the **lower**
    of the two middle values when the count is even, so that a missed entry cannot hide itself). A length is an outlier when
-   `L > 1.5 · m` or `L < 0.6 · m`. Outliers are excluded (example: one missed entry gives a
+   `L > 1.7 · m` or `L < 0.6 · m`. Outliers are excluded (example: one missed entry gives a
    cycle about twice as long). Examples: 28, 56 → 56 dropped, `n = 1`,
-   default 28 ± 5; 56, 28, 56, 28 → 28 ± 3.
+   default 28 ± 5; 56, 28, 56, 28 → 28 ± 3;
+   24, 38, 25, 39 → nothing dropped, 32 ± 10 (really irregular, not missed entries).
 5. `n` = number of kept lengths.
    - `n < 2`: `cycleLength = 28`, `cycleIsDefault = true`.
    - otherwise `cycleLength = round(mean(kept))`, `cycleIsDefault = false`,
@@ -36,7 +37,9 @@ median 28, no outlier; `n = 4`; mean 28 → `cycleLength = 28`; `s = 0.816`;
 ## 3. Period length
 
 1. For each period with a known end: `P = diffDays(start, end) + 1`. Keep `1 <= P <= 14`.
-2. Window: the 6 most recent. Outliers as in 1.4.
+2. Window: the 6 most recent. Outliers: if the window holds at least 3 lengths, let
+   `m` be their median (**mean** of the two middle values when the count is even) and drop
+   `P > 1.5 · m` or `P < 0.6 · m`. With fewer than 3, nothing is dropped. Example: 3, 5, 3, 5 → 4.
 3. Fewer than 2 kept values: `periodLength = 5`, `periodIsDefault = true`;
    otherwise `periodLength = round(mean(kept))`, with `periodMin`, `periodMax`.
 
@@ -77,7 +80,8 @@ For a cycle whose **following** period starts on `S`:
   - `ovulation_k`, `fertileStart_k`, `fertileEnd_k` computed with `S = start_(k+1)`, that is
     the ovulation that follows the period `k`.
 - `nextFertile`: the first window among `current` and `upcoming` whose `fertileEnd >= today`.
-- `late`: `nextFertile = null` (it would rest on a period nobody recorded).
+- `late`: `nextFertile = null` (it would rest on a period nobody recorded); for the
+  same reason the calendar draws no fertile or ovulation day from `upcoming` while `late`.
   `stale`: `nextFertile = null` and `upcoming = []`.
 
 Check with the mockups (last start 15 Dec 2026, cycle 28, today 1 Jan 2027): current

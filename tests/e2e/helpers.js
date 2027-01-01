@@ -28,11 +28,13 @@ export async function openApp(options = {}) {
     serviceWorkers: options.serviceWorkers ?? 'allow',
   });
   const requests = [];
+  const requestObjects = [];
   const external = [];
   const consoleErrors = [];
   context.on('request', (req) => {
     const u = req.url();
     requests.push(u);
+    requestObjects.push(req);
     if (!u.startsWith(server.origin + '/') && !u.startsWith('data:') && !u.startsWith('blob:')) {
       external.push(u);
     }
@@ -61,12 +63,22 @@ export async function openApp(options = {}) {
     assertNoExternal() {
       assert.deepEqual(external, [], 'the app must not request any other origin');
     },
-    /** Runs `action` and fails if it causes any HTTP request, same origin included (offline use). */
+    /**
+     * Runs `action` and fails if anything reaches the network, same origin included (offline
+     * use). Requests answered by the service worker are fine; its own requests are not.
+     */
     async assertNoRequestDuring(action) {
-      const before = requests.length;
+      const before = requestObjects.length;
       await action();
       await page.waitForTimeout(300);
-      const made = requests.slice(before).filter((u) => /^https?:/.test(u));
+      const made = [];
+      for (const req of requestObjects.slice(before)) {
+        if (!/^https?:/.test(req.url())) continue;
+        const response = req.serviceWorker()
+          ? null
+          : await Promise.race([req.response(), new Promise((r) => setTimeout(r, 2000, null))]);
+        if (!response?.fromServiceWorker()) made.push(req.url());
+      }
       assert.deepEqual(made, [], 'no request is allowed here');
     },
     /** Closes everything, then fails on any external request unless `allowExternal` was set. */

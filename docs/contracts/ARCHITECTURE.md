@@ -124,7 +124,7 @@ isUnlocked()             → boolean
 lock()                   → void                 // forgets the key held in memory
 load()                   → Promise<Data>        // throws Error('locked')
 save(data)               → Promise<void>        // throws Error('locked' | 'conflict')
-changePin(oldPin, newPin)→ Promise<void>        // same errors as unlock
+changePin(oldPin, newPin)→ Promise<void>        // errors of unlock, or 'conflict'
 wipe()                   → Promise<void>        // deletes everything on this device
 requestPersistence()     → Promise<boolean>     // navigator.storage.persist()
 ```
@@ -198,7 +198,8 @@ With `C = 2π·116` and a cycle of `N` days (`N = cycleLength`):
 
 ### Calendar day precedence
 One fill per day: recorded period, then predicted period, then ovulation, then fertile. The
-"today" outline is added on top. Predictions are drawn only from today onwards.
+"today" outline is added on top. Predictions are drawn only from today onwards;
+while `late`, no fertile or ovulation day is drawn.
 
 ## Deviations from the mockups decided in P0
 

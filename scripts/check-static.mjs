@@ -51,7 +51,7 @@ const JS_RULES = [
   [/\b(localStorage|sessionStorage|cookieStore|getDirectory)\b|document\.cookie/g, 'forbidden storage'],
   [/\bindexedDB\b/g, 'indexedDB outside the vault', ONLY_IN('js/store/vault.js')],
   [/(?<!['"])\bcaches\b/g, 'Cache API outside sw.js', ONLY_IN('sw.js')],
-  [/\b(window|globalThis|self|document)\s*\[/g, 'computed access to a global'],
+  [/\b(window|globalThis|self|document|location)\s*\[/g, 'computed access to a global'],
   [/\beval\s*\(|\bFunction\s*\(|\bDOMParser\b|setHTMLUnsafe|insertAdjacentHTML|document\.write/g, 'dynamic code or HTML injection'],
   [/\b(innerHTML|outerHTML|srcdoc)\b/g, 'HTML injection'],
   [/\bwindow\.open\b|\blocation\s*\.\s*(assign|replace)\b|\blocation(\s*\.\s*(href|host|hostname|search|pathname|hash))?\s*=(?!=)/g, 'navigation'],

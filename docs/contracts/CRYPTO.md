@@ -85,7 +85,7 @@ be restored as a backup and the reverse.
 Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
 
 ```
-{ v: 1, rev: 1,                                        // rev + 1 at each save
+{ v: 1, rev: 1,                                        // rev + 1 at every write
   slot: { type: 'pin', iterations: 600000, salt: Uint8Array(16),
           iv: Uint8Array(12), wrapped: Uint8Array },      // the data key, encrypted
   data: { iv: Uint8Array(12), ct: Uint8Array } }          // the Data JSON, encrypted
@@ -112,8 +112,9 @@ Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
   the phone; it does not claim to stop an offline attack.
 - PIN format: exactly 6 digits.
 - If the slot opens but the data record does not authenticate, the PIN was right: `corrupt`.
-- `save` compares `rev` with the one last read, inside the transaction, and throws `conflict`
-  if another window saved meanwhile; the screen then reloads the data and says so.
+- Every write of the `vault` record (`save` and `changePin`) compares `rev` with the one last
+  read, inside the transaction, increments it, and throws `conflict` if another window wrote
+  meanwhile; the screen then reloads the data and says so.
 - Nothing else is stored anywhere: no `localStorage`, no cookies. The service worker cache
   holds only the app's static files.
 
