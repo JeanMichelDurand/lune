@@ -14,6 +14,7 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
     "lastAction": { "kind": "start", "periodStart": "2026-09-22", "on": "2026-09-22" },
     "lastBackupOn": null,
     "changedSinceBackup": true,
+    "backupPromptDismissed": false,
     "lastShareOn": null
   }
 }
@@ -46,6 +47,9 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
   while `today − on <= 1` (the day of the tap and the next day, as in mockup 2).
 - `meta.changedSinceBackup`: `true` after any change to `periods` (start, end, edit, removal,
   undo, import), `false` after `markBackup`. Missing or unusable: `true` if there are periods.
+- `meta.backupPromptDismissed`: `true` once the user has dismissed "Sauvegarder maintenant"
+  (`dismissBackupPrompt(data)`); a new start or end and `markBackup` set it back to `false`.
+  Missing or unusable: `false`.
 - `meta.lastBackupOn`, `meta.lastShareOn`: civil date of the last export / last share
   link, or `null`.
 
