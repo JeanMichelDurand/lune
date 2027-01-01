@@ -8,10 +8,11 @@
 1. Cycle lengths: for consecutive periods, `L = diffDays(start[i], start[i+1])`.
 2. Drop implausible lengths: keep only `15 <= L <= 90`.
 3. Window: the **6 most recent** remaining lengths.
-4. Outliers: if the window holds at least 3 lengths, let `m` be their median (mean of the
-   two middle values when the count is even). A length is an outlier when
+4. Outliers: if the window holds at least 2 lengths, let `m` be their median (the **lower**
+   of the two middle values when the count is even, so that a missed entry cannot hide itself). A length is an outlier when
    `L > 1.5 · m` or `L < 0.6 · m`. Outliers are excluded (example: one missed entry gives a
-   cycle about twice as long). With fewer than 3 lengths nothing is excluded.
+   cycle about twice as long). Examples: 28, 56 → 56 dropped, `n = 1`,
+   default 28 ± 5; 56, 28, 56, 28 → 28 ± 3.
 5. `n` = number of kept lengths.
    - `n < 2`: `cycleLength = 28`, `cycleIsDefault = true`.
    - otherwise `cycleLength = round(mean(kept))`, `cycleIsDefault = false`,
@@ -35,7 +36,7 @@ median 28, no outlier; `n = 4`; mean 28 → `cycleLength = 28`; `s = 0.816`;
 ## 3. Period length
 
 1. For each period with a known end: `P = diffDays(start, end) + 1`. Keep `1 <= P <= 14`.
-2. Window: the 6 most recent. Outliers as in 1.4 (only with at least 3 values).
+2. Window: the 6 most recent. Outliers as in 1.4.
 3. Fewer than 2 kept values: `periodLength = 5`, `periodIsDefault = true`;
    otherwise `periodLength = round(mean(kept))`, with `periodMin`, `periodMax`.
 
@@ -58,7 +59,10 @@ Let `last` be the most recent period (none → see section 7).
 - `next.status`:
   - `"before"` when `today < next.start`;
   - `"due"` when `next.start <= today <= next.latest`;
-  - `"late"` when `today > next.latest`; `next.lateDays = diffDays(next.start, today)`.
+  - `"late"` when `today > next.latest`; `next.lateDays = diffDays(next.start, today)`
+    (`null` for the other statuses);
+  - `"stale"` instead of `"late"` when `today >= next.start + cycleLength`: an entry was
+    probably missed, so the app stops predicting and invites the user to add a date.
 
 ## 6. Ovulation and fertile window
 
@@ -73,6 +77,8 @@ For a cycle whose **following** period starts on `S`:
   - `ovulation_k`, `fertileStart_k`, `fertileEnd_k` computed with `S = start_(k+1)`, that is
     the ovulation that follows the period `k`.
 - `nextFertile`: the first window among `current` and `upcoming` whose `fertileEnd >= today`.
+- `late`: `nextFertile = null` (it would rest on a period nobody recorded).
+  `stale`: `nextFertile = null` and `upcoming = []`.
 
 Check with the mockups (last start 15 Dec 2026, cycle 28, today 1 Jan 2027): current
 ovulation 29 Dec (passed); `upcoming[0]`: period 12–16 Jan, ovulation 26 Jan, fertile
@@ -109,12 +115,20 @@ These are calendar estimates. They are not a contraceptive method and the interf
 `history` lists every period, most recent first: `cycleLength` is the length of the cycle
 that **starts** with that period (`null` for the most recent one, which has `current: true`),
 `periodLength` is `null` when the end is unknown, `cycleOutlier` is true when that cycle
-length was dropped by rule 1.2 or 1.4. `cycleMin`/`cycleMax`/`periodMin`/`periodMax` are
+length was dropped by rule 1.2 or 1.4 (1.4 is evaluated only
+inside the window; an older plausible length is not an outlier). `cycleMin`/`cycleMax`/`periodMin`/`periodMax` are
 `null` when the default is used.
 
-## 9. Required tests
+## 9. Display choices
+
+- "d'après vos N derniers cycles" (expected end) uses `periodsUsed`, or no count when
+  `periodIsDefault`. Mockup 2 shows 4 where this rule gives 5; the rule wins.
+- The margin is a typical deviation, not a guarantee: simulations put the real date inside it
+  about 80 % of the time for regular cycles and less for very irregular ones.
+
+## 10. Required tests
 
 Unit tests in `tests/unit/` with invented histories covering at least: empty, one period,
 two periods, regular, irregular, one missed entry (outlier), a very long history (window of
-6), open period in progress, open period forgotten, late, month and year boundaries, leap
+6), open period in progress, open period forgotten, late, stale, month and year boundaries, leap
 day, and the two mockup examples above.

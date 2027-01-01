@@ -53,8 +53,10 @@ In the cloud sessions Playwright is already installed: **do not run `npm install
 ## Hard rules (the static lint enforces most of them)
 
 1. **No network.** No `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
-   `navigator.sendBeacon`, no remote URL in `app/`. The only `fetch` allowed is inside
-   `app/sw.js`, for same-origin app files. Every browser test runs with a recorder that
+   `navigator.sendBeacon`, no remote URL in `app/`, service worker included (it fills its
+   cache with `cache.addAll`). The CSP does not restrict navigation, so `window.open` and
+   any assignment to `location` are forbidden too. An element's `.href` is set only in
+   `js/ui/download.js` (blob downloads). Every browser test runs with a recorder that
    fails the test on any request to another origin.
 2. **CSP.** `index.html` keeps exactly the policy that is in the skeleton. Consequences:
    no inline `<script>`, no inline `style="..."` attribute in HTML, no `eval`. Styles go in
@@ -83,14 +85,15 @@ no DOM, no `window`, no storage.
 
 ### `core/model.js` (P1) — see DATA.md
 ```
-emptyData()                          → Data
-validateData(x)                      → Data (normalised copy) or throws Error('invalid-data')
-startPeriod(data, date)              → Data   // new period {start: date, end: null}
-endPeriod(data, date)                → Data   // sets end of the open period
-upsertPeriod(data, {start, end}, originalStart?) → Data   // add or correct a period
-removePeriod(data, start)            → Data
-undoLastAction(data)                 → Data
-mergePeriods(data, imported)         → { data, added, skipped }   // see IMPORT.md
+emptyData()                                  → Data
+validateData(x, today)                       → Data (normalised copy) or throws Error('invalid-data')
+startPeriod(data, today)                     → Data   // one tap: new period {start: today, end: null}
+endPeriod(data, today)                       → Data   // one tap: end of the open period = today
+upsertPeriod(data, {start, end}, today, originalStart?) → Data   // add or correct a period
+removePeriod(data, start)                    → Data
+undoLastAction(data)                         → Data
+mergePeriods(data, imported, today)          → { data, added, skipped }   // see IMPORT.md
+markBackup(data, today) / markShare(data, today) → Data   // called by the screen after success
 ```
 All functions are pure: they return a new object and never mutate their argument.
 They throw `Error` with a code in `.message` from this list when the change is impossible:
@@ -99,6 +102,8 @@ They throw `Error` with a code in `.message` from this list when the change is i
 
 ### `core/predict.js` (P1) — see PREDICTION.md
 `computeCycle(periods, today)` → `Cycle` (shape in PREDICTION.md). Pure, deterministic.
+`projectCycle({ last, cycleLength, periodLength, margin }, today)` → the fields of sections
+4 to 6. `computeCycle` uses it, and so does the partner view, which has no history.
 
 ### `store/envelope.js` (P2) — see CRYPTO.md
 ```
@@ -112,12 +117,14 @@ KIND = { BACKUP: 1, SHARE: 2 }
 ```
 exists()                 → Promise<boolean>     // a vault is present on this device
 create(pin, data)        → Promise<void>        // first launch; leaves the vault unlocked
-unlock(pin)              → Promise<Data>        // throws Error('bad-pin')
+lockKind()               → Promise<'pin' | 'none'>   // version 1 always answers 'pin'
+unlock(pin?)             → Promise<Data>        // throws Error('bad-pin' | 'corrupt') or
+                           // Error('too-many-attempts') with .retryInSeconds
 isUnlocked()             → boolean
 lock()                   → void                 // forgets the key held in memory
 load()                   → Promise<Data>        // throws Error('locked')
-save(data)               → Promise<void>        // throws Error('locked')
-changePin(oldPin, newPin)→ Promise<void>
+save(data)               → Promise<void>        // throws Error('locked' | 'conflict')
+changePin(oldPin, newPin)→ Promise<void>        // same errors as unlock
 wipe()                   → Promise<void>        // deletes everything on this device
 requestPersistence()     → Promise<boolean>     // navigator.storage.persist()
 ```
@@ -135,6 +142,21 @@ share/link.js   buildShareLink(cycle, today, passphrase, baseUrl) → Promise<st
                 openShare(bytes, passphrase) → Promise<Snapshot>
 ics.js          buildIcs(cycle, today) → string
 ```
+
+Calendar event: one all-day `VEVENT` on `next.start` (`DTSTART;VALUE=DATE`, `DTEND` the next
+day), `SUMMARY:Rappel`, random `UID`, `CLASS:PRIVATE`, `TRANSP:TRANSPARENT`, one display
+alarm at 9:00 the day before (`TRIGGER:-PT15H`). No description, location, URL or category;
+`PRODID` is neutral. CRLF line ends.
+
+Offline (P5): `sw.js` precaches every app file at install, then answers **from the cache
+only**, never falling back to the network. Updates: the browser itself re-checks `sw.js`
+from time to time; a changed file installs a new versioned cache, used at the next cold
+start. That browser check carries no user data and cannot be disabled by the app: it is the
+documented limit of "no request after installation".
+
+GitHub Pages limit: storage belongs to the whole `<account>.github.io` origin. Another Pages
+site on the same account could read or delete the encrypted vault. The account should host
+no other Pages site, or Lune should get its own domain.
 
 ### Import (P6)
 See IMPORT.md: `import/index.js`, `import/zip.js`, `import/clue.js`.
@@ -173,6 +195,10 @@ With `C = 2π·116` and a cycle of `N` days (`N = cycleLength`):
 - small white dot: centre of the ovulation day;
 - today marker: centre of today's cycle day, at angle `(cycleDay − 0.5) / N · 360°`.
   If `cycleDay > N` (late), the marker stays at the end of the ring.
+
+### Calendar day precedence
+One fill per day: recorded period, then predicted period, then ovulation, then fertile. The
+"today" outline is added on top. Predictions are drawn only from today onwards.
 
 ## Deviations from the mockups decided in P0
 

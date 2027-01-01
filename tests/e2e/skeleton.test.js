@@ -31,7 +31,7 @@ test('the page loads at the phone viewport with no external request and no error
 });
 
 test('the Content-Security-Policy blocks a request to another origin', async () => {
-  const app = await openApp();
+  const app = await openApp({ allowExternal: true }); // this test provokes one on purpose
   try {
     await app.page.goto(app.url);
     const blocked = await app.page.evaluate(async () => {

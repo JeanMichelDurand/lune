@@ -12,7 +12,6 @@ export const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; " +
   "manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'";
 
-const TEXT_EXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.md', '.txt', '.yml', '.yaml', '.ics']);
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'test-results']);
 
 function walk(dir, out = []) {
@@ -43,59 +42,66 @@ function scan(file, text, regex, message, filter = () => true) {
 
 // ---------- 1. The app itself ----------
 const ALLOWED_URLS = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink']);
-const NETWORK_APIS =
-  /\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|WebTransport|importScripts|localStorage|sessionStorage)\b|document\.cookie/g;
-const DYNAMIC_CODE = /\beval\s*\(|new\s+Function\s*\(|\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write/g;
+const IS_BINARY = (buf) => buf.subarray(0, 8000).includes(0);
+const ONLY_IN = (...files) => new Set(files.map((f) => path.join('app', f)));
+// [pattern, message, files where it is allowed]
+const JS_RULES = [
+  [/(?<!['"])\bfetch\b(?!['"])/g, 'fetch (the service worker uses cache.addAll)'],
+  [/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|WebTransport|importScripts)\b/g, 'network API'],
+  [/\b(localStorage|sessionStorage|cookieStore|getDirectory)\b|document\.cookie/g, 'forbidden storage'],
+  [/\bindexedDB\b/g, 'indexedDB outside the vault', ONLY_IN('js/store/vault.js')],
+  [/(?<!['"])\bcaches\b/g, 'Cache API outside sw.js', ONLY_IN('sw.js')],
+  [/\b(window|globalThis|self|document)\s*\[/g, 'computed access to a global'],
+  [/\beval\s*\(|\bFunction\s*\(|\bDOMParser\b|setHTMLUnsafe|insertAdjacentHTML|document\.write/g, 'dynamic code or HTML injection'],
+  [/\b(innerHTML|outerHTML|srcdoc)\b/g, 'HTML injection'],
+  [/\bwindow\.open\b|\blocation\s*\.\s*(assign|replace)\b|\blocation(\s*\.\s*(href|host|hostname|search|pathname|hash))?\s*=(?!=)/g, 'navigation'],
+  [/\.href\s*=(?!=)|setAttribute\(\s*['"]href/g, 'href set outside js/ui/download.js', ONLY_IN('js/ui/download.js')],
+  [/\bconsole\b/g, 'console output'],
+];
 
 for (const file of walk(APP)) {
   const ext = path.extname(file);
-  const base = path.basename(file);
-  if (!TEXT_EXT.has(ext)) continue;
-  if (base.startsWith('LICENSE')) continue; // third-party licence texts quote their own URLs
-  const text = readFileSync(file, 'utf8');
+  if (path.basename(file).startsWith('LICENSE')) continue; // licence texts quote their own URLs
+  const buf = readFileSync(file);
+  if (IS_BINARY(buf)) continue;
+  const text = buf.toString('utf8');
 
   scan(file, text, /\b(?:https?|wss?|ftp):\/\/[^\s"'`)<>]+/g, 'remote URL in app/', (m) => !ALLOWED_URLS.has(m[0]));
   scan(file, text, /(["'`(=]\s*)\/\/[a-z0-9-]+\.[a-z]{2,}/gi, 'protocol-relative URL in app/');
 
-  if (ext === '.js') {
-    scan(file, text, NETWORK_APIS, 'forbidden API');
-    scan(file, text, DYNAMIC_CODE, 'forbidden dynamic code or HTML injection');
-    if (rel(file) !== path.join('app', 'sw.js')) {
-      scan(file, text, /\bfetch\s*\(/g, 'fetch() outside app/sw.js');
+  if (ext === '.js' || ext === '.mjs') {
+    for (const [regex, message, allowed] of JS_RULES) {
+      if (!allowed?.has(rel(file))) scan(file, text, regex, message);
     }
-    scan(file, text, /\bconsole\.(log|debug|info|trace|table|dir)\b/g, 'console output in app code');
   }
-  if (ext === '.css') {
-    scan(file, text, /@import\b/g, '@import in CSS');
+  if (ext === '.css') scan(file, text, /@import\b/g, '@import in CSS');
+  if (ext === '.html' || ext === '.svg') {
+    const flat = text.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+    scan(file, flat, /<[^>]*\son[a-z]+\s*=/gi, 'inline event handler');
+    if (ext === '.svg') scan(file, flat, /<(script|foreignObject)\b/gi, 'active content in SVG');
+    else {
+      scan(file, flat, /<[^>]*\sstyle\s*=/gi, 'inline style attribute');
+      scan(file, flat, /<script\b(?![^>]*\bsrc=)[^>]*>/gi, 'inline <script>');
+      scan(file, flat, /<(style|iframe|object|embed|form|base)\b/gi, 'forbidden element');
+      // ---------- 2. The CSP, in every page ----------
+      const m = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(flat);
+      if (!m) report(file, 1, 'Content-Security-Policy meta tag is missing');
+      else {
+        if (m[1] !== CSP) report(file, 1, 'Content-Security-Policy differs from the contract');
+        if (/<(script|link)\b/i.test(flat.slice(0, m.index))) report(file, 1, 'the CSP must come before any script or link');
+      }
+    }
   }
-  if (ext === '.html') {
-    scan(file, text, /\sstyle\s*=/gi, 'inline style attribute (blocked by the CSP)');
-    scan(file, text, /\son[a-z]+\s*=/gi, 'inline event handler (blocked by the CSP)');
-    scan(file, text, /<script\b(?![^>]*\bsrc=)[^>]*>/gi, 'inline <script>');
-    scan(file, text, /<style\b/gi, 'inline <style>');
-    scan(file, text, /<(iframe|object|embed|form)\b/gi, 'forbidden element');
-  }
-}
-
-// ---------- 2. The CSP ----------
-{
-  const file = path.join(APP, 'index.html');
-  const html = readFileSync(file, 'utf8');
-  const m = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(html);
-  if (!m) report(file, 1, 'Content-Security-Policy meta tag is missing');
-  else if (m[1] !== CSP) report(file, 1, 'Content-Security-Policy differs from the contract');
-  const head = html.slice(0, html.indexOf('Content-Security-Policy'));
-  if (/<(script|link|style)\b/i.test(head)) report(file, 1, 'the CSP meta tag must come before any script, link or style');
 }
 
 // ---------- 3. Nothing personal in the repository ----------
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const EMAIL_OK = /@(example\.(com|org|net)|users\.noreply\.github\.com|anthropic\.com)$/i;
 for (const file of walk(REPO)) {
-  const ext = path.extname(file);
-  if (!TEXT_EXT.has(ext)) continue;
   if (path.basename(file) === 'package-lock.json') continue;
-  const text = readFileSync(file, 'utf8');
+  const buf = readFileSync(file);
+  if (IS_BINARY(buf)) continue;
+  const text = buf.toString('utf8');
   scan(file, text, EMAIL, 'email address in the repository', (m) => {
     if (EMAIL_OK.test(m[0])) return false;
     return !/^[\w.-]*@\d/.test(m[0]); // "name@1.2.3" is a package version, not an address

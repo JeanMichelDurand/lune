@@ -8,8 +8,8 @@ app's ZIP only and never for protecting Lune's data: see IMPORT.md.)
 
 | Secret | Protects | Honest limit |
 |---|---|---|
-| PIN (6 digits) | the data at rest on the phone, against someone who picks up the phone or reads the browser storage casually | A 6-digit PIN has one million values. Someone who copies the storage off the phone can try them all offline in hours to days, whatever the key derivation. The PIN is a lock on the door, not a safe. |
-| Passphrase (at least 12 characters) | the backup file and the share link, which leave the phone and may be stored by a messaging or cloud service | Strength is the passphrase's strength. The interface suggests three or four unrelated words. |
+| PIN (6 digits) | the data at rest on the phone, against someone who picks up the phone or reads the browser storage casually | A 6-digit PIN has one million values. Someone who copies the storage off the phone can try them all offline: about a day on one processor core, and probably minutes on a graphics card (estimate). The PIN is a lock on the door, not a safe. |
+| Passphrase (at least 12 characters) | the backup file and the share link, which leave the phone and may be stored by a messaging or cloud service | Strength is the passphrase's strength. The interface suggests four or five unrelated words. |
 
 A forgotten PIN or passphrase cannot be recovered; the interface says so where each is chosen.
 
@@ -71,15 +71,21 @@ be restored as a backup and the reverse.
 - Partner mode never reads or writes the vault and stores nothing: no snapshot, no
   passphrase, no key is persisted on the partner's device. To see it again the partner
   reopens the link from the message and types the passphrase.
+- Also handle `hashchange`: a link opened while the app is already open does not reload it.
+- After `next.latest`, the partner view does not announce a late period: the link may simply
+  be old, so it asks for a new one. With `lastEnd` null it shows "en cours" only while
+  `cycleDay <= periodLength`.
+- Limits to state: a link already sent cannot be revoked, and the browser may keep the
+  (encrypted) link in its history despite `replaceState`.
 - The passphrase for sharing is typed by the user each time a link is created (it is not
   stored). It may differ from the backup passphrase.
 
 ## 3. Vault (data at rest) — `store/vault.js`
 
-Storage: IndexedDB database `lune`, object store `kv`, single record under key `vault`:
+Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
 
 ```
-{ v: 1,
+{ v: 1, rev: 1,                                        // rev + 1 at each save
   slot: { type: 'pin', iterations: 600000, salt: Uint8Array(16),
           iv: Uint8Array(12), wrapped: Uint8Array },      // the data key, encrypted
   data: { iv: Uint8Array(12), ct: Uint8Array } }          // the Data JSON, encrypted
@@ -98,11 +104,16 @@ Storage: IndexedDB database `lune`, object store `kv`, single record under key `
   `lock()` drops it. The app locks on every cold start and when it has been in the
   background for more than 5 minutes.
 - `changePin` re-wraps the DEK; the data record is not re-encrypted.
-- Wrong PIN attempts: the vault keeps a failure counter (unencrypted, in the same store)
-  and refuses attempts during a delay that grows with consecutive failures
+- Wrong PIN attempts: a second record, key `attempts`, `{ count, lastAt }` (unencrypted, lastAt in
+  ms), is incremented **before** the PIN is checked and reset on success, for `unlock` and
+  `changePin` alike. If the clock went backwards, the full delay applies again. The vault
+  refuses attempts (`too-many-attempts`) during a delay that grows with consecutive failures
   (none for the first 4, then 30 s, doubling up to 15 min). This slows someone typing on
   the phone; it does not claim to stop an offline attack.
 - PIN format: exactly 6 digits.
+- If the slot opens but the data record does not authenticate, the PIN was right: `corrupt`.
+- `save` compares `rev` with the one last read, inside the transaction, and throws `conflict`
+  if another window saved meanwhile; the screen then reloads the data and says so.
 - Nothing else is stored anywhere: no `localStorage`, no cookies. The service worker cache
   holds only the app's static files.
 
@@ -113,6 +124,7 @@ Storage: IndexedDB database `lune`, object store `kv`, single record under key `
   the plaintext (messages, logs, thrown errors, timing of obvious early exits aside).
 - No secret, key or plaintext in `console.*`, in the URL path or query, in `localStorage`,
   in the Cache API, or in an unencrypted IndexedDB field.
-- Tampering with any byte of an envelope or of a vault record is detected.
+- Tampering with any byte of an envelope, or of an encrypted field of the vault, is detected.
+  (`v`, `rev`, `slot.type` are not authenticated, and restoring an older record is undetectable.)
 - A vector test: an envelope produced by the app can be decrypted by an independent
   implementation (Node's `crypto`) from the layout above, and the reverse.

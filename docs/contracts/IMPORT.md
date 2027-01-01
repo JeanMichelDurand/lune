@@ -56,7 +56,7 @@ import/index.js  readImportFile(bytes, { password, today }) → Promise<{ source
    today or yesterday (possibly in progress), or when the group is longer than 14 days
    (the end is not credible).
 
-## Merging — `mergePeriods(data, imported)` in `core/model.js` (P1)
+## Merging — `mergePeriods(data, imported, today)` in `core/model.js` (P1)
 
 Returns `{ data, added, skipped }`. Pure.
 

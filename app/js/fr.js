@@ -44,7 +44,7 @@ export function dateRange(a, b) {
 
 /** "1 jour", "2 jours" */
 export function days(n) {
-  return `${n} ${n === 1 ? 'jour' : 'jours'}`;
+  return `${n} ${n < 2 ? 'jour' : 'jours'}`;
 }
 
 /** "aujourd'hui", "hier", "demain" or null when none applies. */
@@ -80,18 +80,21 @@ export const fr = {
     late: (n) => `en retard de ${days(n)}`,
     around: (date, margin) => `vers le ${longDate(date)}, à ${days(margin)} près`,
     expectedOn: (date) => `prévues vers le ${longDate(date)}`,
+    staleTitle: 'Pas de prévision pour le moment',
+    staleText: 'Aucune date récente. Ajoutez vos dernières règles pour relancer la prévision.',
     defaultsNote: 'Estimation sur un cycle de 28 jours, en attendant vos premiers cycles.',
     endTitle: 'Fin prévue',
     endToday: "aujourd'hui",
     endPassed: 'ces jours-ci',
     endAround: (date, n) =>
-      n > 0 ? `vers le ${longDate(date)}, d'après vos ${n} derniers cycles` : `vers le ${longDate(date)}`,
+      `vers le ${longDate(date)}` +
+      (n > 1 ? `, d'après vos ${n} derniers cycles` : n === 1 ? ", d'après votre dernier cycle" : ''),
     start: 'Mes règles ont commencé',
     end: 'Mes règles sont terminées',
-    otherDay: 'Elles ont commencé un autre jour ?',
+    otherDay: 'Elles ont commencé un autre jour\u00a0?',
     fixStart: 'Corriger la date de début',
-    startRecorded: (when) => `Début enregistré : ${when}`,
-    endRecorded: (when) => `Fin enregistrée : ${when}`,
+    startRecorded: (when) => `Début enregistré\u00a0: ${when}`,
+    endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
     emptyTitle: 'Bienvenue',
     emptyText: 'Touchez le bouton le jour où vos règles commencent. Le reste se calcule tout seul.',
@@ -138,15 +141,15 @@ export const fr = {
     save: 'Enregistrer',
     cancel: 'Annuler',
     remove: 'Supprimer ces règles',
-    removeConfirm: 'Supprimer définitivement ces règles ?',
+    removeConfirm: 'Supprimer définitivement ces règles\u00a0?',
     errors: {
       'invalid-date': "Cette date n'est pas valide.",
       'future-date': 'Cette date est dans le futur.',
       overlap: "Ces dates chevauchent d'autres règles déjà enregistrées.",
       'end-before-start': 'Le dernier jour est avant le premier jour.',
-      'period-too-long': 'Des règles ne peuvent pas durer plus de 14 jours ici.',
+      'period-too-long': 'La durée ne peut pas dépasser 14 jours.',
       'already-open': 'Des règles sont déjà en cours.',
-      'no-open-period': "Aucunes règles ne sont en cours.",
+      'no-open-period': "Il n'y a pas de règles en cours.",
       'not-found': 'Ces règles sont introuvables.',
     },
   },
@@ -158,7 +161,7 @@ export const fr = {
     partnerText:
       "Crée un lien chiffré à envoyer par votre messagerie. Il l'ouvre en lecture seule avec la phrase secrète convenue entre vous.",
     createLink: 'Créer le lien de partage',
-    lastShare: (when) => `Dernier partage : ${when}`,
+    lastShare: (when) => `Dernier partage\u00a0: ${when}`,
     neverShared: 'Aucun partage pour le moment',
     sharePassTitle: 'Phrase secrète du partage',
     sharePassText:
@@ -172,15 +175,15 @@ export const fr = {
     backupText: 'Un fichier chiffré, protégé par votre phrase secrète, à garder où vous voulez.',
     export: 'Exporter',
     restore: 'Restaurer',
-    lastBackup: (when) => `Dernière sauvegarde : ${when}`,
+    lastBackup: (when) => `Dernière sauvegarde\u00a0: ${when}`,
     neverBackedUp: 'Aucune sauvegarde pour le moment',
     agoDays: (n) => (n === 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${days(n)}`),
     backupNudge:
-      'Android peut effacer les données d’une application web. Pensez à exporter une sauvegarde.',
+      "Android peut effacer les données d'une application web. Pensez à exporter une sauvegarde.",
     backupPassTitle: 'Phrase secrète de la sauvegarde',
     restorePassTitle: 'Phrase secrète de cette sauvegarde',
     restoreConfirm:
-      'Restaurer remplace toutes les données de ce téléphone par celles du fichier. Continuer ?',
+      'Restaurer remplace toutes les données de ce téléphone par celles du fichier. Continuer\u00a0?',
     restoreDone: 'Sauvegarde restaurée.',
     exportDone: 'Sauvegarde exportée.',
     badFile: "Ce fichier n'est pas une sauvegarde Lune.",
@@ -196,11 +199,11 @@ export const fr = {
   passphrase: {
     label: 'Phrase secrète',
     confirm: 'Confirmer la phrase secrète',
-    hint: 'Au moins 12 caractères. Trois ou quatre mots sans rapport entre eux conviennent bien.',
+    hint: 'Au moins 12 caractères. Quatre ou cinq mots sans rapport entre eux conviennent bien.',
     tooShort: 'La phrase secrète doit compter au moins 12 caractères.',
     mismatch: 'Les deux phrases ne sont pas identiques.',
     unrecoverable:
-      'Une phrase secrète oubliée ne peut pas être retrouvée : sans elle, le fichier ou le lien reste illisible.',
+      'Une phrase secrète oubliée ne peut pas être retrouvée\u00a0: sans elle, le fichier ou le lien reste illisible.',
     ok: 'Valider',
     cancel: 'Annuler',
   },
@@ -214,16 +217,17 @@ export const fr = {
       'Un code oublié ne peut pas être retrouvé. Sans lui, seules vos sauvegardes permettent de récupérer vos données.',
     wrong: 'Code incorrect.',
     mismatch: 'Les deux codes ne sont pas identiques.',
-    wait: (seconds) => `Trop d'essais. Réessayez dans ${seconds} s.`,
+    wait: (seconds) => 
+      `Trop d'essais. Réessayez dans ${seconds > 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`,
     oldTitle: 'Entrez votre code actuel',
     changed: 'Code modifié.',
     digit: (n) => `Chiffre ${n}`,
     erase: 'Effacer',
-    forgot: 'Code oublié ?',
+    forgot: 'Code oublié\u00a0?',
     forgotText:
       'Le code ne peut pas être retrouvé. Vous pouvez effacer les données de ce téléphone, puis restaurer une sauvegarde.',
     wipe: 'Effacer les données de ce téléphone',
-    wipeConfirm: 'Effacer définitivement toutes les données de ce téléphone ?',
+    wipeConfirm: 'Effacer définitivement toutes les données de ce téléphone\u00a0?',
   },
 
   welcome: {
@@ -234,7 +238,7 @@ export const fr = {
     restore: "J'ai une sauvegarde",
     pastTitle: 'Vos dernières règles',
     pastText:
-      'Indiquez le premier jour de vos dernières règles. Si vous vous souvenez des précédentes, ajoutez-les : la prévision sera plus juste.',
+      'Indiquez le premier jour de vos dernières règles. Si vous vous souvenez des précédentes, ajoutez-les\u00a0: la prévision sera plus juste.',
     pastAdd: 'Ajouter des règles plus anciennes',
     pastSkip: 'Plus tard',
     pastDone: 'Terminer',
@@ -278,6 +282,7 @@ export const fr = {
     nextPeriod: 'Prochaines règles',
     around: (date) => `vers le ${dayMonth(date)}`,
     inProgress: 'en cours',
+    outdated: 'Ce lien est ancien. Demandez-lui un nouveau lien.',
     nextFertile: 'Période fertile suivante',
     notice: 'Ces dates sont des estimations. Pour les mettre à jour, demandez-lui un nouveau lien.',
     contraception: 'Elles ne conviennent pas comme moyen de contraception.',
@@ -287,6 +292,8 @@ export const fr = {
 
   errors: {
     generic: "Quelque chose n'a pas fonctionné. Réessayez.",
+    corrupt: 'Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.',
+    conflict: 'Vos données ont été modifiées dans une autre fenêtre. Elles viennent d\'être rechargées.',
     storage: "Le stockage du téléphone n'est pas disponible.",
   },
 };

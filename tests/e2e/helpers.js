@@ -61,10 +61,20 @@ export async function openApp(options = {}) {
     assertNoExternal() {
       assert.deepEqual(external, [], 'the app must not request any other origin');
     },
+    /** Runs `action` and fails if it causes any HTTP request, same origin included (offline use). */
+    async assertNoRequestDuring(action) {
+      const before = requests.length;
+      await action();
+      await page.waitForTimeout(300);
+      const made = requests.slice(before).filter((u) => /^https?:/.test(u));
+      assert.deepEqual(made, [], 'no request is allowed here');
+    },
+    /** Closes everything, then fails on any external request unless `allowExternal` was set. */
     async close() {
       await context.close();
       await browser.close();
       await server.close();
+      if (!options.allowExternal) assert.deepEqual(external, [], 'the app must not request any other origin');
     },
   };
 }

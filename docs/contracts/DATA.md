@@ -28,8 +28,9 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
 - `end` is `null` when it is not known. On the most recent period that means "possibly
   still in progress" (PREDICTION.md decides); on an older period it means "unknown".
 - Validity, enforced by `validateData` and by every mutation:
-  - no date in the future (compared with the `today` passed by the caller; mutations take
-    `today` from `dates.today()` unless given);
+  - `today` is always passed by the caller. A date entered now must be `<= today`
+    (`future-date`); a date already stored is tolerated up to `today + 1`, because
+    travelling west can turn a recorded "today" into "tomorrow";
   - `end >= start`, and a period lasts at most 14 days (`end − start <= 13`);
   - periods do not overlap and two consecutive periods are separated by at least one day
     without bleeding (`next.start > previous.end + 1`; with an unknown end,
@@ -45,10 +46,11 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
 
 ## One-tap semantics (home button)
 
-- "Mes règles ont commencé": `startPeriod(data, today)`. If the previous period has an
-  unknown end it stays unknown.
-- "Mes règles sont terminées": `endPeriod(data, today)` sets `end = today` on the open
-  period.
+- "Mes règles ont commencé": `startPeriod(data, today)`. `already-open` while the last
+  period is in progress (open and started at most 13 days ago); after that it is allowed and
+  the forgotten end stays unknown.
+- "Mes règles sont terminées": `endPeriod(data, today)` sets `end = today` on the
+  period in progress; `no-open-period` when there is none or it started over 13 days ago.
 - Both are a single tap, with no confirmation dialog; the undo banner is the safety net.
 
 ## Fixtures

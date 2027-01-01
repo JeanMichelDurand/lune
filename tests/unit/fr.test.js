@@ -15,7 +15,11 @@ test('dates are written as in the mockups', () => {
 
 test('plurals and relative days', () => {
   assert.equal(days(1), '1 jour');
+  assert.equal(days(0), '0 jour');
   assert.equal(days(11), '11 jours');
+  assert.equal(fr.home.endAround('2027-01-16', 1), "vers le samedi 16 janvier, d'après votre dernier cycle");
+  assert.equal(fr.pin.wait(30), "Trop d'essais. Réessayez dans 30 s.");
+  assert.equal(fr.pin.wait(900), "Trop d'essais. Réessayez dans 15 min.");
   assert.equal(relativeDay('2027-01-12', '2027-01-13'), 'hier');
   assert.equal(relativeDay('2027-01-13', '2027-01-13'), "aujourd'hui");
   assert.equal(relativeDay('2027-01-14', '2027-01-13'), 'demain');
