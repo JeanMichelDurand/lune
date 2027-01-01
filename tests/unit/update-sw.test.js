@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { updateSw } from '../../scripts/update-sw.mjs';
@@ -32,6 +32,10 @@ test('sw.js is out of date after any change, and one run is enough', (t) => {
     else assert.ok(!seen.has(version()), name);
     seen.add(version());
   }
+
+  symlinkSync('fr.js', path.join(app, 'js/link.js'));
+  assert.throws(() => updateSw(app), /symbolic links/);
+  rmSync(path.join(app, 'js/link.js'));
 
   // A merge conflict inside the generated block is solved by running the command.
   const clean = readFileSync(sw, 'utf8');

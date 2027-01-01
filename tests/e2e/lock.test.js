@@ -271,7 +271,7 @@ test('a share link that arrives during start-up is not covered by another screen
 });
 
 test('a share link that arrives just after the right PIN is not covered by the home screen', () =>
-  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+  using(launched('2027-01-01', MOCKUP_HISTORY, { serviceWorkers: 'block' }), async (app) => {
     const { page } = app;
     await patchModule(app, 'ui/share-actions.js', withView(10));
     await page.reload();

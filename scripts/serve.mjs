@@ -24,13 +24,18 @@ const TYPES = {
 /**
  * Starts the server on 127.0.0.1. Port 0 picks a free port. Resolves to { url, port, close, log }.
  * `log` lists { url, headers } of everything received, with the browser's own requests, which
- * the page cannot see.
+ * the page cannot see. While `down(true)`, every request is logged, then cut without an answer.
  */
 export function startServer(port = 0, root = ROOT, base = BASE) {
   const log = [];
+  let isDown = false;
   const server = http.createServer(async (req, res) => {
     try {
       log.push({ url: req.url, headers: req.headers });
+      if (isDown) {
+        req.socket.destroy();
+        return;
+      }
       const { pathname } = new URL(req.url, 'http://127.0.0.1');
       if (!pathname.startsWith(base)) {
         res.writeHead(404).end('not found');
@@ -46,7 +51,9 @@ export function startServer(port = 0, root = ROOT, base = BASE) {
       const body = await readFile(file);
       res.writeHead(200, {
         'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
-        'Cache-Control': 'no-cache',
+        // As GitHub Pages does.
+        'Cache-Control': 'max-age=600',
+        Vary: 'Accept-Encoding',
       });
       res.end(body);
     } catch {
@@ -60,6 +67,7 @@ export function startServer(port = 0, root = ROOT, base = BASE) {
       resolve({
         port: actual,
         log,
+        down: (value) => { isDown = value; },
         origin: `http://127.0.0.1:${actual}`,
         url: `http://127.0.0.1:${actual}${base}`,
         close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r()); }),

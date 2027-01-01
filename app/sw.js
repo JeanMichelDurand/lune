@@ -3,9 +3,9 @@
 // A new version waits until no window of the app is open: there is no skipWaiting on purpose.
 
 // <generated> by `npm run update-sw`, do not edit by hand
-const VERSION = '2c4e73717563e0dc';
+const VERSION = 'bc383531b8bdca0c';
 const FILES = {
-  'css/app.css': 'sha256-35aJkaBHTJyx2kzqast0kgYL3HAzhOscM93AHTX3enU=',
+  'css/app.css': 'sha256-NCrF30b0s2WZjE7KK1ruzXLtpzf0Pa2wUUYSvUxes2U=',
   'fonts/LICENSE-inter.txt': 'sha256-W5MhpCmM/razQ1QWShw6/D2xFFaZhMUCubNdmI/VjFc=',
   'fonts/LICENSE-space-grotesk.txt': 'sha256-xt7GhYJfc7GMIJJv3cZegxVkLhKYbxXbBpkXCUCgnvw=',
   'fonts/inter-latin-wght-normal.woff2': 'sha256-BKlAZrPzKCuvkbsslOdFgAUVhht+iCQUKP8/cPYZ4ZI=',
@@ -17,13 +17,14 @@ const FILES = {
   'js/core/dates.js': 'sha256-8FKpBWXNf/cuV+eVcOjJVY0wv0EkoU3dyel2S9Ui1DI=',
   'js/core/model.js': 'sha256-A41p2VVXfsevzXRhzRerNkpk+WRm8nXsXJe/+uERJS0=',
   'js/core/predict.js': 'sha256-R4Lg7brPG0OL6WX83KtScobMR0tGyEZqZ69a0kckOHQ=',
-  'js/fr.js': 'sha256-SA+LDf02VnSNQ3hcWgdJPbeHCZ/NDmtdULTTZXjAm9I=',
+  'js/fr.js': 'sha256-TWc/f3gPiNQp8OLs1tmWDBKvL/aU93Dg6hVcWuwCtr0=',
   'js/ics.js': 'sha256-/l9GsxUqEVpW6S1IGfxgg4hR6gTWkEK4H4twUc4KHWU=',
   'js/import/clue.js': 'sha256-ZgeMHzCRq3a5sXjGFPa3hbC+hWzsEoluqzN5M0VU63w=',
   'js/import/index.js': 'sha256-Wp7mfpErVCNXcmxMZ3lkS49I052+Dip/VJS9psKR5GQ=',
   'js/import/zip.js': 'sha256-sPCfYw70BztKk1xDaRtOnWqE8SmExNVIOyQb50h9P1c=',
   'js/main.js': 'sha256-8t4Gp6tvTg8URAwThdM6MEc1er89p2xwP4ufoEoBXa8=',
   'js/offline.js': 'sha256-YCbvDp62oif7psnJMEaQIOPoBLPx+eSFO0X4SUUGMIo=',
+  'js/share/link.js': 'sha256-qJFVpVialpQXvWzP2kMpiflPjWTomU7rtllV4MP9rhw=',
   'js/store/backup.js': 'sha256-DXGte+VuvCym0iMkW7I571uG7PQZv0kxLZ23CuIk4ok=',
   'js/store/envelope.js': 'sha256-AgUGMS8kuDPTc9X2p4pcBeQ060ZdRLyyoPnoImfbeM8=',
   'js/store/kdf.js': 'sha256-88LHKMWRn8/fFcE3xk6wqwhgW0K8Owe6mm+utROL1Po=',
@@ -31,24 +32,26 @@ const FILES = {
   'js/ui/backup-advice.js': 'sha256-/aYA0z5KC8D+trTMXMfQveQSqJ7coAM2WevIISdBfzo=',
   'js/ui/backup-file.js': 'sha256-iAr8mcKlSK+xwgKhdLmMEoAVLea6l+CocfjuGsQbozc=',
   'js/ui/calendar.js': 'sha256-34OLodVQxtE0cFKgq0k9WJiCy8Qcb9myQqjp1RDtwHM=',
-  'js/ui/dom.js': 'sha256-mrJ8zPbtmpilyiUZG6N/HBtepUNRRGpFHsZ36scJTWg=',
+  'js/ui/dom.js': 'sha256-HhHvMFPgFZmtNhZUfarsuGtXuofzzioi+WWOtuniHwU=',
   'js/ui/download.js': 'sha256-e2UkUDLVuwS3XJoNoH39k//tkHt4R7BRYGdNmg3MH7o=',
   'js/ui/edit-sheet.js': 'sha256-ANgM/IVM0HH3JVpIGLy/mwsGnb2eVnXUzMMcNU5gC4I=',
   'js/ui/history.js': 'sha256-OEe4ZykJeAB7NYmtU9XB6+RX6793Vw07vW4vfP8PyAI=',
   'js/ui/home.js': 'sha256-uHRs27QNh+nQ68ZXtuzeOGOIOx7jlfZkLF0/BUdg7dQ=',
   'js/ui/import-entry.js': 'sha256-0ur1gnlit/tEVus9Tt3wuq6TXuP8+korTqOmAewDiac=',
-  'js/ui/lock-screen.js': 'sha256-S7Y+1aYuEiXqPJ+OnMfA1VidOBd9X7vh0PolclndBGg=',
+  'js/ui/lock-screen.js': 'sha256-x/Y7dG0ssCyyIgZUKOyXSp+hiWaXG+UNtUsEVpxFN0I=',
   'js/ui/messages.js': 'sha256-2Omepl5s+T/phJDz33PFnVG1xSnXHNMy3fJwkUR+oMc=',
+  'js/ui/partner-link.js': 'sha256-f45sRsi4vTNz5gROGvKgbkxA3Gy2gvuNpEZOdoQx4Cg=',
+  'js/ui/partner-view.js': 'sha256-dwsnZ/hnJLCttM1DyxwCSNjv5xBC0O2S4UrzWWjSZQk=',
   'js/ui/passphrase.js': 'sha256-YMDWq2mqYFY4DPWY/peeEgsS1tPID8i1HG2ThcJqG5U=',
   'js/ui/period-fields.js': 'sha256-FsK5C8yx+mXkYhBBIwF+r6Nco/vjcVMH3Ruh9yLIYVY=',
   'js/ui/pin-attempts.js': 'sha256-4/mig2nJYxegK25JKWNYPIC0RS0EY5dpWwg0NQjYSKk=',
   'js/ui/pin-change.js': 'sha256-G9LqaZLDvT2fjE5JSpx//HgIsBEiALvamwkWu2UhL+0=',
-  'js/ui/pin-pad.js': 'sha256-t2J3Jl36CBTtZxb69tWRBaNTblf5e41QlkPQfZ2emhY=',
+  'js/ui/pin-pad.js': 'sha256-3M9YlnSM+aGe3Z5pOSh8JnHer0yzOKxU2wL61teKe8g=',
   'js/ui/ring.js': 'sha256-qqlsRE1tcc2oNJSBwi4acKGnWAH660ANAEp5xyu9JP0=',
-  'js/ui/share-actions.js': 'sha256-XlIpMfJKonNODg5UCiBTFMZQkgiJYqJ48/LjJW8YtaU=',
+  'js/ui/share-actions.js': 'sha256-RJlnbOAsM7VuuWvLMrkvoAgCHbjMGz43Fq9nt5Gn8r4=',
   'js/ui/share-screen.js': 'sha256-08FksXTZTPfM5ih+iyAJ/chb5Jk4XMe7buGyueVmBG8=',
   'js/ui/sheet.js': 'sha256-j+JuOKfNFopecZDbflZf+M4nq30TegHLmbjzQvvfM3s=',
-  'js/ui/welcome.js': 'sha256-AO2ITWMyCNZx0xn2UKzc66lYaaTGgUU8z2b3obBRtyc=',
+  'js/ui/welcome.js': 'sha256-N4y+SmJy0Mgwg/dZev4OYaOCNTjl5wkiU/dMvM0WtD8=',
   'manifest.webmanifest': 'sha256-40INIom2l5eOuj9I45F6Lr+DZoE/ihL6QNuqkAzF3Es=',
 };
 // </generated>
@@ -89,10 +92,23 @@ async function answer(request) {
   const { origin, pathname } = new URL(request.url);
   if (origin !== SCOPE.origin || !pathname.startsWith(SCOPE.pathname)) return Response.error();
   const name = pathname.slice(SCOPE.pathname.length) || 'index.html';
-  const stored = await caches.match(address(name), { cacheName: CACHE, ignoreVary: true });
-  if (stored) return stored;
-  // The browser lost the cache: give way, so that the next opening loads the app as on a first
-  // visit. Otherwise only clearing the site's data, vault included, would open it again.
-  if (name === 'index.html') await self.registration.unregister();
-  return Response.error();
+  if (name === 'index.html' && !(await isComplete())) {
+    // The browser lost files: give way, so that the next opening loads the app as on a first
+    // visit. Otherwise only clearing the site's data, vault included, would open it again.
+    await self.registration.unregister();
+    return Response.error();
+  }
+  return (await stored(name)) ?? Response.error();
+}
+
+/** The stored file, or undefined when it is missing or unreadable. */
+const stored = (name) => caches.match(address(name), { cacheName: CACHE }).catch(() => undefined);
+
+/**
+ * True when everything the app needs to start is stored. Checked for the page, not for each
+ * file: a page that opens, even blank, registers sw.js again and would cancel the repair.
+ */
+async function isComplete() {
+  const needed = Object.keys(FILES).filter((name) => /\.(html|js|css)$/.test(name));
+  return (await Promise.all(needed.map(stored))).every(Boolean);
 }

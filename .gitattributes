@@ -1,0 +1,4 @@
+# The same bytes on every machine: app/sw.js holds the hash of each file.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary

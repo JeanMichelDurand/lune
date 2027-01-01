@@ -11,7 +11,10 @@ const BLOCK = /(\/\/ <generated>[^\n]*\n)[\s\S]*?(\/\/ <\/generated>)/;
 
 /** Every file of `app` except sw.js and hidden files, which are not published. */
 function appFiles(app) {
-  return readdirSync(app, { recursive: true, withFileTypes: true })
+  const entries = readdirSync(app, { recursive: true, withFileTypes: true });
+  const link = entries.find((entry) => entry.isSymbolicLink());
+  if (link) throw new Error(`app/: symbolic links are not allowed (${link.name})`);
+  return entries
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(app, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
     .filter((name) => name !== 'sw.js' && !name.split('/').some((part) => part.startsWith('.')))

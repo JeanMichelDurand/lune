@@ -2,7 +2,10 @@
 // requests the browser makes by itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import {
+  appendFileSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../../scripts/serve.mjs';
@@ -10,6 +13,7 @@ import { updateSw } from '../../scripts/update-sw.mjs';
 import { openApp } from './helpers.js';
 import { MOCKUP_HISTORY, at, button, createPin, enterPeriods, heading, reopen, typePin, using } from './ui-helpers.js';
 
+const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = path.resolve(import.meta.dirname, '..', '..', 'app');
 const SW = '/lune/sw.js'; // the browser's own update check, the documented limit
 const TODAY = '2027-01-01';
@@ -17,11 +21,8 @@ const TODAY = '2027-01-01';
 // The label also says when a backup is advised.
 const openShare = (page) => page.getByRole('button', { name: /^Partager et sauvegarder/ }).tap();
 
-const installed = (page) => page.evaluate(async () => {
-  await navigator.serviceWorker.ready;
-  if (navigator.serviceWorker.controller) return;
-  await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
-});
+/** Waits until the page is served offline; fails after the default time limit otherwise. */
+const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
 
 /** { cache name: [address, …] } */
 const cacheContent = (page) => page.evaluate(async () => {
@@ -128,13 +129,15 @@ test('after installation: a reload and a full tour reach no server, then work wi
       assert.ok([undefined, app.url + 'sw.js'].includes(headers.referer), headers.referer);
     }
 
-    await app.context.setOffline(true);
+    // The server answers nothing any more; the browser may still ask it for sw.js.
+    server.down(true);
     from = server.log.length;
     await tour();
-    assert.deepEqual(server.log.slice(from), []);
-    await app.context.setOffline(false);
+    assert.deepEqual(server.log.slice(from).filter((r) => r.url !== SW), []);
+    server.down(false);
 
     // Using the app and opening it with a query or a fragment left no trace in the cache.
+    assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).updateViaCache), 'none');
     const [[name, urls], ...others] = Object.entries(await cacheContent(page));
     assert.match(name, /^lune-\w{16}$/);
     assert.deepEqual(others, []);
@@ -170,15 +173,15 @@ test('the cached files are byte for byte those of app/, and an unknown address s
 
 test('the app also installs and works offline at the root of a domain', () =>
   using(openServed('/'), async (app) => {
-    const { page, context, server } = app;
+    const { page, server } = app;
     await page.goto(app.url);
     await installed(page);
     await page.waitForLoadState('networkidle');
-    await context.setOffline(true);
+    server.down(true);
     const from = server.log.length;
     await page.goto(`${app.url}?a=b#c`);
     await button(page, 'Commencer').waitFor();
-    assert.deepEqual(server.log.slice(from), []);
+    assert.deepEqual(server.log.slice(from).filter((r) => r.url !== '/sw.js'), []);
     assert.deepEqual(Object.values(await cacheContent(page)), [appFiles().map((f) => app.url + f).sort()]);
   }));
 
@@ -255,38 +258,115 @@ test('a failed or partial update leaves the version in use working', async (t) =
   });
 });
 
-test('when the browser loses the cache, the next opening online repairs it and keeps the vault', () =>
-  using(openServed(), async (app) => {
-    const { page, server, context } = app;
-    await page.goto(app.url);
-    await createPin(page);
-    await enterPeriods(page, MOCKUP_HISTORY);
+const LOSSES = {
+  'the whole cache': async () => { for (const name of await caches.keys()) await caches.delete(name); },
+  'one module': async () => (await caches.open((await caches.keys())[0])).delete('js/main.js'),
+  'the stylesheet': async () => (await caches.open((await caches.keys())[0])).delete('css/app.css'),
+};
+for (const [what, lose] of Object.entries(LOSSES)) {
+  test(`when the browser loses ${what}, the next opening online repairs it and keeps the vault`, () =>
+    using(openServed(), async (app) => {
+      const { server } = app;
+      let { page } = app;
+      await page.goto(app.url);
+      await createPin(page);
+      await enterPeriods(page, MOCKUP_HISTORY);
+      await installed(page);
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(lose);
+
+      // Without network at that moment: the browser's own error page, and nothing is lost.
+      server.down(true);
+      await assert.rejects(page.goto(app.url), /ERR_FAILED/);
+      const before = server.log.length;
+      await assert.rejects(page.goto(app.url));
+      assert.ok(server.log.slice(before).some((r) => r.url === '/lune/'), 'the worker gave way');
+      server.down(false);
+
+      await page.close();
+      page = await app.context.newPage();
+      await page.clock.setFixedTime(new Date(at(TODAY)));
+      await page.goto(app.url);
+      await heading(page, 'Entrez votre code');
+      await typePin(page);
+      await page.locator('.home').waitFor();
+      await button(page, 'Historique').tap();
+      await page.getByText('Cycle en cours').waitFor();
+      assert.equal(await page.locator('.rows li').count(), MOCKUP_HISTORY.length);
+
+      // Offline use is back, with every file.
+      await installed(page);
+      await page.waitForLoadState('networkidle');
+      const from = server.log.length;
+      await page.reload();
+      await heading(page, 'Entrez votre code');
+      assert.deepEqual(server.log.slice(from).filter((r) => r.url !== SW), []);
+      assert.deepEqual(Object.values(await cacheContent(page)), [appFiles().map((f) => app.url + f).sort()]);
+    }));
+}
+
+test('a stored file cut short on the disk is repaired the same way', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'lune-'));
+  const server = await startServer(0);
+  let context;
+  t.after(async () => {
+    await context?.close();
+    await server.close();
+    rmSync(dir, { recursive: true });
+  });
+  const open = async () => {
+    context = await chromium.launchPersistentContext(dir, { hasTouch: true });
+    return context.newPage();
+  };
+  let page = await open();
+  await page.goto(server.url);
+  await createPin(page);
+  await installed(page);
+  // Here the HTTP cache works (openApp turns it off): installing must not take files from it.
+  assert.equal(server.log.filter((r) => r.url === '/lune/js/main.js').length, 2);
+  await context.close(); // everything is written
+
+  const entries = readdirSync(dir, { recursive: true })
+    .filter((name) => name.includes('CacheStorage') && name.endsWith('_0'))
+    .map((name) => path.join(dir, name))
+    .filter((file) => readFileSync(file).subarray(0, 300).includes('/js/main.js'));
+  assert.equal(entries.length, 1);
+  truncateSync(entries[0], statSync(entries[0]).size / 2 | 0);
+
+  page = await open();
+  await assert.rejects(page.goto(server.url), /ERR_FAILED/);
+  await page.close();
+  page = await context.newPage();
+  await page.goto(server.url);
+  await heading(page, 'Entrez votre code');
+});
+
+test('a rollback caught halfway does not delete the cache in use', async (t) => {
+  const copy = await withCopy(t);
+  await using(copy.app, async () => {
+    const { app: { page, url }, dir } = copy;
+    await page.goto(url);
     await installed(page);
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });
+    const first = `lune-${copy.version()}`;
+    const sw = readFileSync(path.join(dir, 'sw.js'));
+    copy.publish('Lune 2');
+    assert.equal(await update(page), 'installed');
 
-    // Offline at that moment: the browser's own error page, as for any site, and nothing is lost.
-    await context.setOffline(true);
-    await assert.rejects(page.goto(app.url), /ERR_FAILED/);
-    await assert.rejects(page.goto(app.url), /ERR_INTERNET_DISCONNECTED/);
-    await context.setOffline(false);
-
-    await page.goto(app.url);
-    await heading(page, 'Entrez votre code');
-    await typePin(page);
-    await page.locator('.home').waitFor();
-    await button(page, 'Historique').tap();
-    await page.getByText('Cycle en cours').waitFor();
-    assert.equal(await page.locator('.rows li').count(), MOCKUP_HISTORY.length);
-
-    // Offline use is back.
-    await installed(page);
-    await page.waitForLoadState('networkidle');
-    const from = server.log.length;
+    writeFileSync(path.join(dir, 'sw.js'), sw); // version 1 again, with the page of version 2
+    const outcome = await page.evaluate(async () => {
+      const r = await navigator.serviceWorker.getRegistration();
+      const { waiting } = r;
+      const worker = (await r.update()).installing;
+      while (worker.state === 'installing') await new Promise((resolve) => setTimeout(resolve, 20));
+      return [worker.state, r.waiting === waiting];
+    });
+    assert.deepEqual(outcome, ['redundant', true]);
+    assert.equal((await cacheContent(page))[first]?.length, appFiles().length);
     await page.reload();
-    await heading(page, 'Entrez votre code');
-    assert.deepEqual(server.log.slice(from).filter((r) => r.url !== SW), []);
-  }));
+    await button(page, 'Commencer').waitFor();
+    assert.equal(await page.title(), 'Lune');
+  });
+});
 
 test('the app works when registration is refused or impossible', async () => {
   for (const broken of [
