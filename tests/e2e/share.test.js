@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { openApp } from './helpers.js';
 import {
-  MOCKUP_HISTORY, PASSPHRASE, at, background, bodyText, button, heading, launched, openAppAt, reopen, typePin, using,
+  MOCKUP_HISTORY, PASSPHRASE, at, background, bodyText, button, heading, installed, launched, openAppAt, reopen, typePin,
+  using,
 } from './ui-helpers.js';
 import { buildShareLink, openShare, readShareFragment } from '../../app/js/share/link.js';
 
@@ -67,6 +68,7 @@ test('creating a link: sent with the Web Share API, recorded only once it is sen
     const refuseWith = (name) => page.evaluate((value) => { window.refusal = value; }, name);
     await openSharePage(page);
     let sheet;
+    await installed(page);
     await app.assertNoRequestDuring(async () => { sheet = await createLink(page); });
 
     await refuseWith('AbortError');
@@ -158,6 +160,8 @@ test('the partner sees mockup 6; the fragment is never sent and nothing is store
       assert.equal(page.url(), app.url, 'the address bar is clean before the passphrase is typed');
       assert.equal(await page.getByText('Entrez votre code').count(), 0);
 
+      // The app's own files are kept on this phone too (sw.js). After that, no request at all.
+      await installed(page);
       await app.assertNoRequestDuring(async () => {
         await unlockView(page, 'une autre phrase secrète');
         await page.getByText('La phrase secrète ne correspond pas.').waitFor();
@@ -179,10 +183,19 @@ test('the partner sees mockup 6; the fragment is never sent and nothing is store
       for (const request of received) assert.ok(!request.includes(secret.slice(0, 20)), 'the fragment reached the server');
       assert.deepEqual(await page.evaluate(() => window.touched), ['replaceState']);
       assert.deepEqual(await page.evaluate(async () => ({
-        databases: await indexedDB.databases(), caches: await caches.keys(), local: localStorage.length,
+        databases: await indexedDB.databases(), local: localStorage.length,
         session: sessionStorage.length, state: history.state, hash: location.hash,
-      })), { databases: [], caches: [], local: 0, session: 0, state: null, hash: '' });
+      })), { databases: [], local: 0, session: 0, state: null, hash: '' });
       assert.deepEqual(await context.cookies(), []);
+      const cached = await page.evaluate(async () => {
+        const urls = [];
+        for (const name of await caches.keys()) {
+          for (const { url } of await (await caches.open(name)).keys()) urls.push(url);
+        }
+        return urls;
+      });
+      assert.ok(cached.includes(`${app.url}index.html`));
+      for (const url of cached) assert.match(url.replace(app.url, ''), /^[\w./-]+$/, 'only files of the app, nothing of the link');
 
       // Leaving: nothing of the view remains, and the app starts normally.
       await button(page, LEAVE).tap();
@@ -262,6 +275,7 @@ test('after more than 5 minutes in the background, the passphrase is asked again
     const { page } = app;
     await background(app, 299);
     assert.equal(await page.locator('.partner').count(), 1);
+    await installed(page);
     await app.assertNoRequestDuring(async () => {
       for (const seconds of [301, -60]) { // the second one: the clock was set back
         await background(app, seconds);

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { startServer } from '../../scripts/serve.mjs';
 import { updateSw } from '../../scripts/update-sw.mjs';
 import { openApp } from './helpers.js';
-import { MOCKUP_HISTORY, at, button, createPin, enterPeriods, heading, reopen, typePin, using } from './ui-helpers.js';
+import { MOCKUP_HISTORY, at, button, createPin, enterPeriods, heading, installed, reopen, typePin, using } from './ui-helpers.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = path.resolve(import.meta.dirname, '..', '..', 'app');
@@ -20,9 +20,6 @@ const TODAY = '2027-01-01';
 
 // The label also says when a backup is advised.
 const openShare = (page) => page.getByRole('button', { name: /^Partager et sauvegarder/ }).tap();
-
-/** Waits until the page is served offline; fails after the default time limit otherwise. */
-const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
 
 /** { cache name: [address, …] } */
 const cacheContent = (page) => page.evaluate(async () => {

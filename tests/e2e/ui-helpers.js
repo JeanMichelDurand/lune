@@ -121,4 +121,7 @@ export async function background(app, seconds) {
   await set('visible');
 }
 
+/** Waits until the page is served offline; fails after the default time limit otherwise. */
+export const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+
 export const bodyText = (page) => page.evaluate(() => document.body.innerText);
