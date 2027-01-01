@@ -78,6 +78,8 @@ be restored as a backup and the reverse.
 - Partner mode never reads or writes the vault and stores nothing: no snapshot, no
   passphrase, no key is persisted on the partner's device. To see it again the partner
   reopens the link from the message and types the passphrase.
+- After more than 5 minutes in the background, the decrypted snapshot is dropped and the
+  passphrase is asked again; only the encrypted envelope stays in memory.
 - Also handle `hashchange`: a link opened while the app is already open does not reload it.
 - After `next.latest`, the partner view does not announce a late period: the link may simply
   be old, so it asks for a new one. With `lastEnd` null it shows "en cours" only while
