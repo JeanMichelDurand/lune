@@ -142,8 +142,8 @@ test('after installation: a reload and a full tour reach no server, then work wi
     assert.deepEqual(app.consoleErrors, []);
   }));
 
-async function openServed() {
-  const server = await startServer(0);
+async function openServed(base) {
+  const server = await startServer(0, APP, base);
   const app = await openApp({ now: at(TODAY), server });
   return Object.assign(app, { server });
 }
@@ -168,6 +168,20 @@ test('the cached files are byte for byte those of app/, and an unknown address s
     assert.deepEqual(server.log.slice(from).filter((r) => r.url !== SW), []);
   }));
 
+test('the app also installs and works offline at the root of a domain', () =>
+  using(openServed('/'), async (app) => {
+    const { page, context, server } = app;
+    await page.goto(app.url);
+    await installed(page);
+    await page.waitForLoadState('networkidle');
+    await context.setOffline(true);
+    const from = server.log.length;
+    await page.goto(`${app.url}?a=b#c`);
+    await button(page, 'Commencer').waitFor();
+    assert.deepEqual(server.log.slice(from), []);
+    assert.deepEqual(Object.values(await cacheContent(page)), [appFiles().map((f) => app.url + f).sort()]);
+  }));
+
 test('a new version waits for the next cold start, then the old cache is deleted', async (t) => {
   const copy = await withCopy(t);
   await using(copy.app, async () => {
@@ -177,7 +191,11 @@ test('a new version waits for the next cold start, then the old cache is deleted
     await installed(page);
     const first = `lune-${copy.version()}`;
     // Another site of the same account keeps its caches.
-    await page.evaluate(() => caches.open('another-site'));
+    // Even an entry under our own address in there is neither used nor touched.
+    await page.evaluate(async (address) => {
+      const cache = await caches.open('another-site');
+      await cache.put(address, new Response('<title>Other</title>', { headers: { 'Content-Type': 'text/html' } }));
+    }, `${app.url}index.html`);
 
     copy.publish('Lune 2');
     const second = `lune-${copy.version()}`;
@@ -191,7 +209,9 @@ test('a new version waits for the next cold start, then the old cache is deleted
     page = await coldStart(app, page);
     assert.equal(await page.title(), 'Lune 2');
     await page.waitForFunction(async () => (await caches.keys()).length === 2);
-    assert.deepEqual(Object.keys(await cacheContent(page)).sort(), ['another-site', second]);
+    const content = await cacheContent(page);
+    assert.deepEqual(Object.keys(content).sort(), ['another-site', second]);
+    assert.deepEqual(content['another-site'], [`${app.url}index.html`]);
   });
 });
 

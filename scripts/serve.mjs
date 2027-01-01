@@ -26,17 +26,17 @@ const TYPES = {
  * `log` lists { url, headers } of everything received, with the browser's own requests, which
  * the page cannot see.
  */
-export function startServer(port = 0, root = ROOT) {
+export function startServer(port = 0, root = ROOT, base = BASE) {
   const log = [];
   const server = http.createServer(async (req, res) => {
     try {
       log.push({ url: req.url, headers: req.headers });
       const { pathname } = new URL(req.url, 'http://127.0.0.1');
-      if (!pathname.startsWith(BASE)) {
+      if (!pathname.startsWith(base)) {
         res.writeHead(404).end('not found');
         return;
       }
-      let rel = decodeURIComponent(pathname.slice(BASE.length));
+      let rel = decodeURIComponent(pathname.slice(base.length));
       if (rel === '' || rel.endsWith('/')) rel += 'index.html';
       const file = path.resolve(root, rel);
       if (file !== root && !file.startsWith(root + path.sep)) {
@@ -61,7 +61,7 @@ export function startServer(port = 0, root = ROOT) {
         port: actual,
         log,
         origin: `http://127.0.0.1:${actual}`,
-        url: `http://127.0.0.1:${actual}${BASE}`,
+        url: `http://127.0.0.1:${actual}${base}`,
         close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r()); }),
       });
     });
