@@ -18,6 +18,15 @@ it is the reference for every part of the work. The screens are drawn in
 - Any past start or end date can be added or corrected.
 - First launch lets the user enter a few past cycles.
 
+### Importing from another app
+- The user can import her history from another tracker's export file, starting with Clue.
+- The file is read on the phone only; it is never uploaded anywhere.
+- Only period start and end dates are taken; everything else in the file is ignored.
+- Before saving, the app shows what it found (number of cycles, first and last date) and asks to confirm.
+- Import merges with existing entries without creating duplicates.
+- The format is handled by a small adapter, so other apps can be added later.
+- Test fixtures are invented files in the same format, never a real export.
+
 ### Cycle computation
 - Next period is predicted from recent cycle lengths, with outliers discounted
   (for example a cycle twice as long because one entry was missed).
@@ -61,6 +70,7 @@ it is the reference for every part of the work. The screens are drawn in
 | P3 | Interface: home button, cycle view, calendar, history editing, first launch |
 | P4 | Encrypted share link and read-only view |
 | P5 | Calendar export, offline install (service worker, manifest), GitHub Pages deployment |
+| P6 | Import from another app's export file (Clue first), offered at first launch and in History |
 | Review | Privacy audit (no network, no leaks) and a UX review at the Android viewport |
 
 Each part has a builder and an independent reviewer. The manager merges a part only after its review.
