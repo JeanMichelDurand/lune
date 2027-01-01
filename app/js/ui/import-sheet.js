@@ -118,10 +118,17 @@ export async function openImportSheet(ctx, onDone, change) {
       const merge = (data, now) => mergePeriods(change(data, now), periods, now);
       const { added, completed } = merge(ctx.data, today());
       const nothing = added + completed === 0;
+      const hasTyped = change(ctx.data, today()) !== ctx.data;
       const found = h('p', { class: 'card-strong import-found', tabindex: '-1' }, t.found(periods.length));
       const error = errorLine();
+      const back = cancel();
       const ok = button('btn-primary', t.confirm, () => busy(ok, async () => {
         error.textContent = '';
+        // Once the save runs it cannot be cancelled: neither the button nor Escape may suggest it.
+        const dialog = body.closest('dialog');
+        const stay = (e) => e.preventDefault();
+        dialog.addEventListener('cancel', stay);
+        back.disabled = true;
         try {
           const saved = await ctx.commit((data, now) => merge(data, now).data, { rethrow: true });
           close(); // not saved: the reason is already shown, or the app is locked
@@ -130,6 +137,9 @@ export async function openImportSheet(ctx, onDone, change) {
           toast(t.done);
         } catch (err) {
           error.textContent = fr.edit.errors[err.message] ?? fr.errors.generic;
+        } finally {
+          dialog.removeEventListener('cancel', stay);
+          back.disabled = false;
         }
       }));
       body.replaceChildren(
@@ -140,8 +150,9 @@ export async function openImportSheet(ctx, onDone, change) {
             (added > 0 || nothing) && h('li', null, t.added(added)),
             completed > 0 && h('li', null, t.completed(completed)),
             unknownCount > 0 && h('li', null, t.unknown(unknownCount)))),
+        hasTyped && !nothing ? h('p', { class: 'soft' }, t.typedToo) : '',
         h('p', { class: 'soft' }, t.onlyDates),
-        error, ...(nothing ? [cancel(t.close)] : [ok, cancel()]));
+        error, ...(nothing ? [cancel(t.close)] : [ok, back]));
       found.focus();
     }
 
