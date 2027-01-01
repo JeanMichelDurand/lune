@@ -24,6 +24,8 @@ A forgotten PIN or passphrase cannot be recovered; the interface says so where e
   allows it. PIN and passphrase strings are never stored, logged or put in an error.
 - Secrets are normalised before derivation: passphrase → Unicode NFKC, trimmed of leading
   and trailing white space, then UTF-8. PIN → its ASCII digits.
+- `seal` refuses a passphrase shorter than 12 characters after normalisation
+  (`weak-passphrase`), so that no screen can forget the rule. `open` does not check it.
 - Decoders reject an iteration count below 100 000 or above 2 000 000, and any input that
   does not match the layout exactly (`bad-format`). A failed authentication is reported as
   `bad-passphrase` / `bad-pin` without any further detail.
@@ -110,7 +112,12 @@ Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
   refuses attempts (`too-many-attempts`) during a delay that grows with consecutive failures
   (none for the first 4, then 30 s, doubling up to 15 min). This slows someone typing on
   the phone; it does not claim to stop an offline attack.
-- PIN format: exactly 6 digits.
+  The 5th consecutive failure starts the 30 s delay, then 60, 120, 240, 480, 900 s. After a
+  clock set backwards, the full delay restarts from the new time.
+- PIN format: exactly 6 ASCII digits. Choosing a PIN of another format gives `invalid-pin`;
+  entering one gives `bad-pin` and is not counted as an attempt.
+- `create` never overwrites an existing vault (`conflict`). `unlock` and `changePin` without a
+  vault give `no-vault`.
 - If the slot opens but the data record does not authenticate, the PIN was right: `corrupt`.
 - Every write of the `vault` record (`save` and `changePin`) compares `rev` with the one last
   read, inside the transaction, increments it, and throws `conflict` if another window wrote

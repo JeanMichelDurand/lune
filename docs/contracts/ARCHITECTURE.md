@@ -29,6 +29,7 @@ app/                      the site (deployed as is)
   js/core/dates.js        civil-date helpers (P0, done)
   js/core/model.js        data validation and mutations        (P1)
   js/core/predict.js      prediction engine                    (P1)
+  js/store/kdf.js         PBKDF2, shared by the next two       (P2)
   js/store/envelope.js    passphrase-encrypted container       (P2)
   js/store/vault.js       encrypted storage at rest, PIN lock  (P2)
   js/store/backup.js      export / restore                     (P2)
@@ -107,7 +108,7 @@ They throw `Error` with a code in `.message` from this list when the change is i
 
 ### `store/envelope.js` (P2) — see CRYPTO.md
 ```
-seal(kind, plaintextBytes, passphrase)  → Promise<Uint8Array>
+seal(kind, plaintextBytes, passphrase)  → Promise<Uint8Array>   // throws Error('weak-passphrase')
 open(kind, bytes, passphrase)           → Promise<Uint8Array>   // throws Error('bad-passphrase' | 'bad-format')
 toBase64Url(bytes) / fromBase64Url(str)
 KIND = { BACKUP: 1, SHARE: 2 }
@@ -116,15 +117,16 @@ KIND = { BACKUP: 1, SHARE: 2 }
 ### `store/vault.js` (P2) — see CRYPTO.md
 ```
 exists()                 → Promise<boolean>     // a vault is present on this device
-create(pin, data)        → Promise<void>        // first launch; leaves the vault unlocked
+create(pin, data)        → Promise<void>        // first launch; leaves the vault unlocked;
+                           // throws Error('conflict' | 'invalid-pin')
 lockKind()               → Promise<'pin' | 'none'>   // version 1 always answers 'pin'
-unlock(pin?)             → Promise<Data>        // throws Error('bad-pin' | 'corrupt') or
+unlock(pin?)             → Promise<Data>        // throws Error('bad-pin' | 'corrupt' | 'no-vault') or
                            // Error('too-many-attempts') with .retryInSeconds
 isUnlocked()             → boolean
 lock()                   → void                 // forgets the key held in memory
 load()                   → Promise<Data>        // throws Error('locked')
 save(data)               → Promise<void>        // throws Error('locked' | 'conflict')
-changePin(oldPin, newPin)→ Promise<void>        // errors of unlock, or 'conflict'
+changePin(oldPin, newPin)→ Promise<void>        // errors of unlock, 'conflict' or 'invalid-pin'
 wipe()                   → Promise<void>        // deletes everything on this device
 requestPersistence()     → Promise<boolean>     // navigator.storage.persist()
 ```
