@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { exportBackup, importBackup } from '../../app/js/store/backup.js';
@@ -7,6 +8,7 @@ import { today } from '../../app/js/core/dates.js';
 import { validateData } from '../../app/js/core/model.js';
 
 const PASS = 'lanterne océan brioche sentier'; // invented
+const PREFIX = 'LUNE-BACKUP-1:';
 const DATA = {
   schema: 1,
   periods: [{ start: '2026-01-05', end: '2026-01-09' }, { start: '2026-02-02', end: null }],
@@ -20,10 +22,11 @@ test('export then import gives the same document', async () => {
   assert.match(filename, /^lune-\d{4}-\d{2}-\d{2}\.txt$/);
   assert.equal(type, 'text/plain');
   assert.ok(bytes instanceof Uint8Array);
-  assert.match(Buffer.from(bytes).toString('latin1'), /^LUNE-BACKUP-1:[\w-]+$/);
+  assert.match(Buffer.from(bytes).toString('latin1'), /^LUNE-BACKUP-1:[\w-]+:[0-9a-f]{16}$/);
   assert.doesNotMatch(Buffer.from(bytes).toString('latin1'), /2026|periods|schema/);
   assert.deepEqual(await importBackup(bytes, PASS), DATA);
-  const envelope = fromBase64Url(Buffer.from(bytes).toString().slice('LUNE-BACKUP-1:'.length));
+  const envelope = fromBase64Url(Buffer.from(bytes).toString().split(':')[1]);
+  assert.equal(Buffer.from(bytes).toString().split(':')[2], createHash('sha256').update(envelope).digest('hex').slice(0, 16));
   assert.equal(new TextDecoder().decode(await open(KIND.BACKUP, envelope, PASS)), JSON.stringify(DATA));
   assert.deepEqual(await importBackup(envelope, PASS), DATA, 'the bare binary envelope is accepted too');
 });
@@ -56,20 +59,32 @@ test('white space added by another application is ignored', async () => {
   assert.deepEqual(await importBackup(new TextEncoder().encode(wrapped), PASS), DATA);
 });
 
-test('a truncated or altered text never gives data', async () => {
+test('one altered character, anywhere in the text, is noticed whatever the passphrase', async () => {
   const text = Buffer.from((await exportBackup(DATA, PASS)).bytes).toString();
-  const attempt = (changed) => importBackup(new TextEncoder().encode(changed), PASS);
-  const swap = (i) => text.slice(0, i) + (text[i] === 'A' ? 'B' : 'A') + text.slice(i + 1);
-  for (const changed of ['', 'LUNE', 'LUNE-BACKUP-1:', text.slice(0, 60), `${text}!`, text.replace('-1:', '-2:'), swap(0), swap(16),
-    text.replace('LUNE-BACKUP-1:', '')]) {
-    await assert.rejects(attempt(changed), { message: 'bad-format' }, changed.slice(0, 20));
+  for (let i = 0; i < text.length; i++) {
+    for (const c of ['A', 'b', ':', '!']) {
+      if (c === text[i]) continue;
+      const altered = new TextEncoder().encode(text.slice(0, i) + c + text.slice(i + 1));
+      const message = i < PREFIX.length ? 'bad-format' : 'damaged';
+      await assert.rejects(importBackup(altered, 'une autre phrase inventée'), { message }, `character ${i}: ${c}`);
+    }
   }
-  for (const changed of [swap(100), swap(40)]) await assert.rejects(attempt(changed), { message: 'bad-passphrase' });
-  for (const cut of [1, 2, 3, 4, 8, 100]) {
-    await assert.rejects(attempt(text.slice(0, -cut)), (e) => ['bad-format', 'bad-passphrase'].includes(e.message));
+});
+
+test('a text cut at any length is noticed', async () => {
+  const text = Buffer.from((await exportBackup(DATA, PASS)).bytes).toString();
+  for (let length = 0; length < text.length; length++) {
+    const message = length < PREFIX.length ? 'bad-format' : 'damaged';
+    await assert.rejects(importBackup(new TextEncoder().encode(text.slice(0, length)), PASS), { message }, `${length} characters`);
   }
+  await assert.rejects(importBackup(new TextEncoder().encode(`${text}a`), PASS), { message: 'damaged' });
+});
+
+test('an intact text that holds something else is not a backup', async () => {
   const share = await seal(KIND.SHARE, new TextEncoder().encode('{}'), PASS);
-  await assert.rejects(attempt(`LUNE-BACKUP-1:${toBase64Url(share)}`), { message: 'bad-format' });
+  const sum = createHash('sha256').update(share).digest('hex').slice(0, 16);
+  const text = new TextEncoder().encode(`${PREFIX}${toBase64Url(share)}:${sum}`);
+  await assert.rejects(importBackup(text, PASS), { message: 'bad-format' });
   await assert.rejects(importBackup(new ArrayBuffer(80), PASS), { message: 'bad-format' });
 });
 

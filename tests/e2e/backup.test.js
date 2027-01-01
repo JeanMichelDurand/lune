@@ -104,7 +104,7 @@ test('a lost phone: everything comes back on a new one, from a file changed by a
     await button(page, 'Retour').tap();
     before = await everything(page);
     assert.equal(file.name, 'lune-2027-01-12.txt');
-    assert.match(file.buffer.toString(), /^LUNE-BACKUP-1:[\w-]+$/);
+    assert.match(file.buffer.toString(), /^LUNE-BACKUP-1:[\w-]+:[0-9a-f]{16}$/);
     assert.deepEqual(app.consoleErrors, []);
   });
   const wrapped = Buffer.from(`${file.buffer.toString().replace(/.{70}/g, '$&\r\n')}\r\n`);
@@ -140,17 +140,27 @@ test('a damaged file or a wrong phone date is explained, and nothing is created'
     const { page } = app;
     const good = (await readFile(new URL('../fixtures/backup-v1.txt', import.meta.url))).toString();
     const passphrase = 'carafe tilleul horizon marelle';
-    for (const bad of ['not a backup', good.slice(0, 50), good.replace('LUNE', 'LUNA')]) {
+    const altered = good.slice(0, 200) + (good[200] === 'A' ? 'B' : 'A') + good.slice(201);
+    const notLune = "Ce fichier n'est pas une sauvegarde Lune.";
+    const damaged = 'Ce fichier est endommagé ou incomplet. Essayez une autre copie de la sauvegarde.';
+    for (const [bad, text] of [
+      ['not a backup', notLune], [good.replace('LUNE', 'LUNA'), notLune],
+      [good.slice(0, 50), damaged], [good.slice(0, -17), damaged], [good.slice(0, -1), damaged], [altered, damaged],
+    ]) {
       await choose(page, FIRST, asFile(Buffer.from(bad)));
-      await page.getByText("Ce fichier n'est pas une sauvegarde Lune.").waitFor();
+      await page.getByText(text).waitFor();
       assert.equal(await page.getByRole('dialog').count(), 0);
       await page.evaluate(() => document.querySelector('.toast').replaceChildren());
     }
-    const altered = good.slice(0, 200) + (good[200] === 'A' ? 'B' : 'A') + good.slice(201);
-    for (const bad of [good.slice(0, -4), altered]) {
-      await choose(page, FIRST, asFile(Buffer.from(bad)));
-      const sheet = await typePassphrase(page, passphrase);
-      await sheet.getByText('La phrase secrète ne correspond pas, ou le fichier est endommagé.').waitFor();
+    // The binary form has no checksum: the text then names both causes.
+    const binary = await readFile(new URL('../fixtures/backup-v1.bin', import.meta.url));
+    for (const [file, text] of [
+      [asFile(Buffer.from(good)), 'La phrase secrète ne correspond pas.'],
+      [asFile(binary.subarray(0, -4)), 'La phrase secrète ne correspond pas, ou le fichier est endommagé.'],
+    ]) {
+      await choose(page, FIRST, file);
+      const sheet = await typePassphrase(page, 'une autre phrase secrète');
+      await sheet.getByText(text, { exact: true }).waitFor();
       await button(sheet, 'Annuler').tap();
     }
     await page.clock.setFixedTime(new Date(at('2020-01-01')));
@@ -314,7 +324,7 @@ test('restoring over other data asks first', async () => {
       await choose(page, 'Restaurer', file);
       if (answer === 'Annuler') {
         const sheet = await typePassphrase(page, 'une autre phrase secrète');
-        await sheet.getByText('La phrase secrète ne correspond pas, ou le fichier est endommagé.').waitFor();
+        await sheet.getByText('La phrase secrète ne correspond pas.', { exact: true }).waitFor();
       }
       await typePassphrase(page, 'carafe tilleul horizon marelle');
       const confirm = page.getByRole('dialog', { name: 'Restaurer' });

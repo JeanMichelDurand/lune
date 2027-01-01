@@ -216,6 +216,7 @@ export const fr = {
       'Restaurer remplace toutes les données de ce téléphone par celles du fichier. Continuer\u00a0?',
     restoreDone: 'Sauvegarde restaurée.',
     badFile: "Ce fichier n'est pas une sauvegarde Lune.",
+    damagedFile: 'Ce fichier est endommagé ou incomplet. Essayez une autre copie de la sauvegarde.',
     badDates: 'Cette sauvegarde contient des dates impossibles. Vérifiez la date du téléphone, puis réessayez.',
     badPassphrase: 'La phrase secrète ne correspond pas.',
     badPassphraseOrFile: 'La phrase secrète ne correspond pas, ou le fichier est endommagé.',
