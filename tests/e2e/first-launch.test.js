@@ -99,3 +99,30 @@ test('"Plus tard" asks before dropping dates already typed', () =>
     await button(sheet, 'Continuer').tap();
     await page.getByText('Bienvenue').waitFor();
   }));
+
+test('"Annuler" does nothing while the vault is being created', () =>
+  using(opened(), async (app) => {
+    const { page } = app;
+    await button(page, 'Commencer').tap();
+    await typePin(page, '111222');
+    await heading(page, 'Confirmez votre code');
+    await page.keyboard.type('111222');
+    await page.waitForTimeout(150); // the creation has started
+    await button(page, 'Annuler').evaluate((b) => b.click());
+    await heading(page, 'Vos dernières règles');
+  }));
+
+test('a first launch finished in another window is said, on the PIN screen', () =>
+  using(opened(), async (app) => {
+    const { page } = app;
+    const other = await app.context.newPage();
+    await other.goto(app.url);
+    await createPin(other);
+    await page.bringToFront();
+    await button(page, 'Commencer').tap();
+    await typePin(page, '111222');
+    await heading(page, 'Confirmez votre code');
+    await typePin(page, '111222');
+    await heading(page, 'Entrez votre code');
+    await page.locator('.toast', { hasText: 'Vos données ont été modifiées dans une autre fenêtre.' }).waitFor();
+  }));
