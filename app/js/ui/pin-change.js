@@ -15,21 +15,27 @@ export function pinChangeScreen(ctx) {
 
   function askCurrent() {
     pad.ask({ title: t.oldTitle });
-    step = async (oldPin) => {
-      step = choosePin(pad, (newPin) => change(oldPin, newPin));
-    };
-  }
-  async function change(oldPin, newPin) {
-    try {
-      await vault.changePin(oldPin, newPin);
+    step = (oldPin) => attempt(async () => {
+      // Checked now rather than after the new PIN has been typed twice.
+      const data = await vault.unlock(oldPin);
       if (!ctx.data) return; // locked meanwhile
-      ctx.go('share');
-      toast(t.changed);
+      ctx.data = data;
+      step = choosePin(pad, (newPin) => attempt(async () => {
+        await vault.changePin(oldPin, newPin);
+        if (!ctx.data) return;
+        ctx.go('share');
+        toast(t.changed);
+      }));
+    });
+  }
+  async function attempt(work) {
+    try {
+      await work();
     } catch (err) {
       if (!ctx.data) return;
       if (err.message === 'conflict') {
         await ctx.reload();
-        return ctx.go('share');
+        return;
       }
       askCurrent();
       if (err.message === 'bad-pin') pad.say(t.wrong);

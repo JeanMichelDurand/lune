@@ -31,7 +31,7 @@ async function exportData(ctx) {
 
 async function restoreData(ctx) {
   const t = fr.share;
-  const restored = await readBackupFile();
+  const restored = await readBackupFile(() => ctx.data !== null);
   if (!restored) return;
   const sure = await confirmSheet({ title: t.restore, text: t.restoreConfirm, action: t.restore });
   if (sure && (await ctx.commit(() => restored))) toast(t.restoreDone);

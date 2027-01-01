@@ -22,10 +22,13 @@ export function chooseFile() {
   });
 }
 
-/** Resolves with valid Data, or null (cancelled, or a problem already shown to the user). */
-export async function readBackupFile() {
+/**
+ * Resolves with valid Data, or null (cancelled, or a problem already shown to the user).
+ * `stillWanted()` is asked after the file picker: the app may have locked behind it.
+ */
+export async function readBackupFile(stillWanted = () => true) {
   const file = await chooseFile();
-  if (!file) return null;
+  if (!file || !stillWanted()) return null;
   try {
     if (file.size > MAX_BYTES) throw new Error('bad-format');
     const bytes = new Uint8Array(await file.arrayBuffer());
