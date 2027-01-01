@@ -167,9 +167,13 @@ Lost cache: if `index.html` is missing from the cache, `sw.js` calls
 on a first visit. Without this, the only way out would be to clear the site's data, vault
 included.
 
-GitHub Pages limit: storage belongs to the whole `<account>.github.io` origin. Another Pages
-site on the same account could read or delete the encrypted vault. The account should host
-no other Pages site, or Lune should get its own domain.
+Dedicated origin: browser storage belongs to a whole origin (`<account>.github.io`), not to a
+path. Another Pages site on the same account could read or delete the encrypted vault and the
+offline cache. The owner's account already hosts one, so Lune **must be published on an origin
+of its own** (another account or organisation, or its own domain), chosen before the first
+real use: changing origin later means moving the data with a backup. As a second protection,
+`sw.js` names its caches `lune-<hash>` and deletes only caches with that prefix. Nothing in
+the app depends on the host name or on the path.
 
 ### Import (P6)
 See IMPORT.md: `import/index.js`, `import/zip.js`, `import/clue.js`.
