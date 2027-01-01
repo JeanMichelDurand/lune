@@ -56,6 +56,9 @@ be restored as a backup and the reverse.
   and an unknown extension is not expected to be among them. Restoring accepts this text
   (white space around or inside it is ignored) and the bare binary envelope.
 - **Share**: plaintext = UTF-8 JSON of the `Snapshot` below.
+- **Padding**: before encryption, the JSON of a backup and of the vault is padded with trailing
+  spaces to a multiple of 4096 bytes, so that the size does not tell how many periods are
+  recorded. Readers accept any length (earlier files and records are not padded).
 
 ## 2. Share link (P4)
 

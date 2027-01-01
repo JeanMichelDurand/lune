@@ -187,6 +187,15 @@ share fragment `#s=...` (CRYPTO.md). Screens: first launch, PIN lock, Aujourd'hu
 two states), Calendrier, Historique (with the edit sheet), Partager et sauvegarder,
 Vue du conjoint. The bottom navigation has three tabs as in the mockups.
 
+### What the browser and Android do around the app
+- Secret fields are `type="password"` with `autocomplete="one-time-code"`: otherwise Chrome may
+  offer to save a passphrase in the Google account.
+- `index.html` has `<meta name="google" content="notranslate">`: translation would send the
+  text on screen to Google.
+- When the page is hidden or loses focus, a neutral cover hides it until it is back, for the
+  recent-apps preview. Best effort: a web page cannot guarantee it.
+- The app draws nothing when it is framed by another page.
+
 ### Backup (lost or broken phone)
 - **Export**: passphrase, then a sheet "ready" with two buttons: send it through the phone's
   share sheet (`navigator.share` with the file, only when `navigator.canShare` accepts it), or
