@@ -1,0 +1,50 @@
+// Import of a history from another app (docs/contracts/IMPORT.md): file bytes → periods.
+// Nothing is stored, displayed or logged here, and no error carries content of the file.
+import { diffDays } from '../core/dates.js';
+import { MAX_INPUT, readEntry } from './zip.js';
+import * as clue from './clue.js';
+
+const ENTRY = 'measurements.json';
+/** Another app is one more line here, with its `detect` and `parse`. */
+const ADAPTERS = [{ source: 'clue', ...clue }];
+
+/** Days of bleeding at most this far apart belong to the same period. */
+const MAX_STEP = 3;
+/** A period lasts at most 14 days (DATA.md): end − start <= 13. */
+const MAX_SPAN = 13;
+
+const isZip = (bytes) => bytes[0] === 0x50 && bytes[1] === 0x4b; // "PK"
+
+function parseJson(bytes) {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error('unknown-format'); // the original message quotes the file
+  }
+}
+
+/** Groups sorted, distinct days into periods. `end` is null when it is not known. */
+function toPeriods(days, today) {
+  const groups = [];
+  for (const day of days) {
+    const group = groups.at(-1);
+    if (group && diffDays(group.lastDay, day) <= MAX_STEP) group.lastDay = day;
+    else groups.push({ start: day, lastDay: day });
+  }
+  return groups.map(({ start, lastDay }) => {
+    const mayContinue = diffDays(lastDay, today) <= 1;
+    const tooLong = diffDays(start, lastDay) > MAX_SPAN;
+    return { start, end: mayContinue || tooLong ? null : lastDay, lastDay };
+  });
+}
+
+/** Reads an export file: a ZIP (with or without password) or the JSON itself. */
+export async function readImportFile(bytes, { password, today }) {
+  if (bytes.length > MAX_INPUT) throw new Error('too-large');
+  const json = parseJson(isZip(bytes) ? await readEntry(bytes, ENTRY, password) : bytes);
+  const adapter = ADAPTERS.find((a) => a.detect(json));
+  if (!adapter) throw new Error('unknown-format');
+  const { days, unknownCount } = adapter.parse(json, today);
+  if (days.length === 0) throw new Error('no-periods');
+  return { source: adapter.source, periods: toPeriods(days, today), unknownCount };
+}
