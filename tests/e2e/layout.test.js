@@ -1,7 +1,7 @@
 // Layout and accessibility rules, checked on every screen at several sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOCKUP_HISTORY, button, heading, launched, using } from './ui-helpers.js';
+import { MOCKUP_HISTORY, button, heading, launched, typePin, using } from './ui-helpers.js';
 
 /** Horizontal overflow, controls under 44 px and controls without a name, on this screen. */
 const problems = (page) => page.evaluate(() => {
@@ -48,6 +48,27 @@ test('every screen fits, with real touch targets, down to 360 px wide and with l
       await check('PIN');
       await button(page, 'Annuler').tap();
       await button(page, 'Retour').tap();
+      await page.locator('.home').waitFor();
+    }
+  }));
+
+test('the prompt to back up moves neither the undo nor the main button', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async ({ page }) => {
+    for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      const start = button(page, 'Mes règles ont commencé');
+      if (await start.count()) await start.tap();
+      await button(page, 'Sauvegarder maintenant').waitFor();
+      const places = () => Promise.all(['Annuler', 'Mes règles sont terminées'].map((name) => button(page, name).boundingBox()));
+      const withPrompt = await places();
+      const nav = await page.locator('nav').boundingBox();
+      for (const box of withPrompt) assert.ok(box.y >= 0 && box.y + box.height <= nav.y, JSON.stringify(box));
+      assert.deepEqual(await problems(page), []);
+      await page.evaluate(() => document.querySelector('.backup-prompt').remove());
+      assert.deepEqual(await places(), withPrompt);
+      await page.reload();
+      await heading(page, 'Entrez votre code');
+      await typePin(page);
       await page.locator('.home').waitFor();
     }
   }));

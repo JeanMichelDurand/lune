@@ -12,7 +12,7 @@ const MAX_BYTES = 5_000_000; // a real backup holds a few kilobytes
 /** Resolves with the chosen File, or null when the user cancels. */
 export function chooseFile() {
   return new Promise((resolve) => {
-    // No `accept`: Android would grey out the unknown .lune type.
+    // No `accept`: a drive may present the file under another type, and Android would grey it out.
     const input = h('input', { type: 'file', hidden: true });
     const finish = (file) => { input.remove(); resolve(file); };
     input.addEventListener('change', () => finish(input.files[0] ?? null));
@@ -39,10 +39,12 @@ export async function readBackupFile(stillWanted = () => true) {
     return await askPassphrase({
       title: fr.share.restorePassTitle,
       choose: false,
+      wrong: fr.share.badPassphraseOrFile,
       use: async (passphrase) => validateData(await importBackup(bytes, passphrase), today()),
     });
   } catch (err) {
-    toast(['bad-format', 'invalid-data'].includes(err.message) ? fr.share.badFile : fr.errors.generic);
+    const texts = { 'bad-format': fr.share.badFile, 'invalid-data': fr.share.badDates };
+    toast(texts[err.message] ?? fr.errors.generic);
     return null;
   }
 }

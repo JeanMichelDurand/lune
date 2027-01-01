@@ -2,10 +2,11 @@
 import { h, icon } from './dom.js';
 import { fr, titleDate, dayMonth, relativeDay } from '../fr.js';
 import { diffDays } from '../core/dates.js';
-import { startPeriod, endPeriod, undoLastAction } from '../core/model.js';
+import { startPeriod, endPeriod, undoLastAction, dismissBackupPrompt } from '../core/model.js';
 import { cycleRing, emptyRing, ringLegend } from './ring.js';
 import { openEditSheet } from './edit-sheet.js';
-import { backupAdvised } from './backup-advice.js';
+import { backupAdvised, backupPrompted } from './backup-advice.js';
+import { backUp } from './backup-export.js';
 import { announce } from './messages.js';
 
 /** "hier, 12 janvier", "aujourd'hui, 13 janvier", "9 janvier" */
@@ -109,5 +110,11 @@ export function homeScreen(ctx) {
     noEstimate ? emptyRing() : cycleRing(cycle),
     !noEstimate && !cycle.inProgress && ringLegend(),
     nextCard(cycle, today),
-    h('div', { class: 'actions' }, mainButton, otherDay));
+    h('div', { class: 'actions' }, mainButton, otherDay),
+    backupPrompted(data, today) && h('div', { class: 'backup-prompt' },
+      h('button', { type: 'button', class: 'link', onclick: () => backUp(ctx) }, t.backupNow),
+      h('button', {
+        type: 'button', class: 'round round-plain', 'aria-label': t.backupIgnore,
+        onclick: () => ctx.commit(dismissBackupPrompt),
+      }, icon('close', 18))));
 }

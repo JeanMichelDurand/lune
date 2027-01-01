@@ -199,6 +199,10 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 .dot-today { border: 2px solid var(--ink); background: var(--surface); }
 .actions { display: flex; flex-direction: column; gap: 4px; }
 
+/* Last on the screen, so that the undo banner and the main button keep their place. */
+.backup-prompt { display: flex; align-items: center; justify-content: center; margin-top: -16px; }
+
+
 /* ---------- Calendrier ---------- */
 .month-card { padding: 14px 10px 12px; }
 .month { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
@@ -241,6 +245,8 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 /* ---------- Partager et sauvegarder ---------- */
 .tool { display: flex; flex-direction: column; gap: 10px; }
 .tool h2 { font-size: 1.0625rem; }
+
+.version { text-align: center; }
 
 /* ---------- Sheets and fields ---------- */
 .sheet {
