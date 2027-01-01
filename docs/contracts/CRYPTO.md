@@ -50,7 +50,9 @@ be restored as a backup and the reverse.
 
 - **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). The file is text,
   `lune-AAAA-MM-JJ.txt` (date of export), MIME type `text/plain`: one line, `LUNE-BACKUP-1:`
-  followed by the base64url envelope. Reason: Chrome lets a page share only some file types,
+  then the base64url envelope, then `:` and the first 16 hexadecimal digits of the SHA-256 of
+  the envelope bytes. The checksum only tells a damaged file (`damaged`) from a wrong passphrase
+  (`bad-passphrase`); it covers public bytes, proves nothing and replaces no authentication. Reason: Chrome lets a page share only some file types,
   and an unknown extension is not expected to be among them. Restoring accepts this text
   (white space around or inside it is ignored) and the bare binary envelope.
 - **Share**: plaintext = UTF-8 JSON of the `Snapshot` below.
