@@ -1,10 +1,12 @@
 // Actions that other parts plug in. `context` is described in main.js.
 import { fr } from '../fr.js';
 import { toast } from './messages.js';
+import { shareWithPartner } from './partner-link.js';
+import { openPartnerView } from './partner-view.js';
 
 /** P4: asks the passphrase (see passphrase.js), builds the link, then commits markShare. */
 export async function createShareLink(context) {
-  toast(fr.errors.generic);
+  await shareWithPartner(context);
 }
 
 /** P5: downloads the calendar event (see download.js). */
@@ -18,5 +20,5 @@ export async function addToCalendar(context) {
  * `root` and returns true: the app then shows neither the PIN screen nor any other screen.
  */
 export async function openSharedView(root) {
-  return false;
+  return openPartnerView(root);
 }
