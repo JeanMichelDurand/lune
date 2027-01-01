@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { openApp } from './helpers.js';
 import {
-  MOCKUP_HISTORY, PASSPHRASE, at, bodyText, button, heading, launched, openAppAt, reopen, typePin, using,
+  MOCKUP_HISTORY, PASSPHRASE, at, background, bodyText, button, heading, launched, openAppAt, reopen, typePin, using,
 } from './ui-helpers.js';
 import { buildShareLink, openShare, readShareFragment } from '../../app/js/share/link.js';
 
@@ -253,6 +253,78 @@ test('a link dated "tomorrow" by another time zone, and a phone with a wrong dat
     assert.doesNotMatch(text, /Jour\s+-?\d|vers le/);
   });
 });
+
+const SHOWN = /janvier|décembre|fertile|Jour/;
+const pageText = (page) => page.evaluate(() => document.body.textContent);
+
+test('after more than 5 minutes in the background, the passphrase is asked again', () =>
+  withView('2027-01-01', {}, async (app) => {
+    const { page } = app;
+    await background(app, 299);
+    assert.equal(await page.locator('.partner').count(), 1);
+    await app.assertNoRequestDuring(async () => {
+      for (const seconds of [301, -60]) { // the second one: the clock was set back
+        await background(app, seconds);
+        await heading(page, 'Vue partagée');
+        assert.doesNotMatch(await pageText(page), SHOWN);
+        assert.equal(await page.getByLabel('Phrase secrète', { exact: true }).inputValue(), '');
+        await unlockView(page, 'une autre phrase secrète');
+        await page.getByText('La phrase secrète ne correspond pas.').waitFor();
+        await unlockView(page); // the link need not be opened again
+        await page.getByText('vers le 12 janvier').waitFor();
+      }
+    });
+    // Once asked again, a new day does not bring the view back.
+    await background(app, 24 * 3600);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await heading(page, 'Vue partagée');
+    assert.doesNotMatch(await pageText(page), SHOWN);
+  }));
+
+test('a passphrase typed, or being checked, does not survive 5 minutes in the background', () =>
+  using(openApp({ now: at('2027-01-01') }), async (app) => {
+    const { page } = app;
+    await page.goto(await linkFor(app.url));
+    await page.getByLabel('Phrase secrète', { exact: true }).fill(PASSPHRASE);
+    await background(app, 301);
+    assert.equal(await page.getByLabel('Phrase secrète', { exact: true }).inputValue(), '');
+    // Holds the decryption until the 5 minutes have passed.
+    await page.evaluate(() => {
+      const original = crypto.subtle.decrypt.bind(crypto.subtle);
+      crypto.subtle.decrypt = async (...args) => {
+        window.decrypting = true;
+        await new Promise((resolve) => { window.release = resolve; });
+        return original(...args);
+      };
+    });
+    await unlockView(page);
+    await page.waitForFunction(() => window.decrypting);
+    await background(app, 301);
+    await page.evaluate(() => window.release());
+    await page.waitForTimeout(300);
+    await heading(page, 'Vue partagée');
+    assert.equal(await page.locator('.partner').count(), 0);
+    assert.equal(await button(page, 'Ouvrir').isEnabled(), true);
+    assert.deepEqual(app.consoleErrors, []);
+  }));
+
+test('the view is cleared while still in the background, when the phone stays awake', () =>
+  using(openApp(), async (app) => {
+    const { page } = app;
+    await page.clock.install({ time: new Date(at('2027-01-01')) });
+    await page.goto(await linkFor(app.url));
+    await unlockView(page);
+    await page.locator('.partner').waitFor();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.runFor(290_000);
+    assert.equal(await page.locator('.partner').count(), 1);
+    await page.clock.runFor(15_000);
+    assert.equal(await page.locator('.partner').count(), 0);
+    assert.doesNotMatch(await pageText(page), SHOWN);
+  }));
 
 /** What a tap on a link does when the app is already open: the page is not reloaded. */
 const followLink = (page, link) => page.evaluate((hash) => { window.location.hash = hash; }, new URL(link).hash);

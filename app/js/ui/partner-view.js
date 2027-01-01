@@ -8,6 +8,7 @@ import { isShareFragment, readShareFragment, openShare } from '../share/link.js'
 import { cycleRing, emptyRing, ringLegend } from './ring.js';
 
 const NEW_DAY_CHECK_MS = 30000;
+const ASK_AGAIN_AFTER_MS = 5 * 60 * 1000; // in the background, like the lock in main.js
 let current = null; // AbortController of the view on screen
 
 /** See openSharedView in share-actions.js. */
@@ -37,8 +38,23 @@ export function openPartnerView(root) {
   // The back gesture, when the app was already open before the link.
   window.addEventListener('popstate', () => { if (!isShareFragment(location.hash)) leave(); }, { signal });
 
-  if (!envelope) show(damagedScreen(leave));
-  else {
+  if (!envelope) {
+    show(damagedScreen(leave));
+    return true;
+  }
+
+  // `step` is the passphrase screen and the view that it opens. Aborting it drops the snapshot,
+  // and a decryption still running; only the encrypted envelope remains.
+  let step = null;
+  signal.addEventListener('abort', () => step.abort());
+  watchBackground(ask, signal); // before ask(), so that it runs before the listeners of a step
+  ask();
+  return true;
+
+  function ask() {
+    step?.abort();
+    step = new AbortController();
+    const mine = step.signal;
     show(passphraseScreen({
       leave,
       async submit(passphrase) {
@@ -46,17 +62,16 @@ export function openPartnerView(root) {
         try {
           snapshot = await openShare(envelope, passphrase);
         } catch (err) {
-          if (signal.aborted) return;
+          if (mine.aborted) return;
           if (err.message !== 'bad-format') throw err;
           return show(damagedScreen(leave));
         }
-        if (!signal.aborted) present(snapshot);
+        if (!mine.aborted) present(snapshot, mine);
       },
     }));
   }
-  return true;
 
-  function present(snapshot) {
+  function present(snapshot, mine) {
     let day = today();
     show(sharedScreen(snapshot, day, leave));
     const refresh = () => {
@@ -64,10 +79,34 @@ export function openPartnerView(root) {
       day = today();
       show(sharedScreen(snapshot, day, leave));
     };
-    document.addEventListener('visibilitychange', refresh, { signal });
+    document.addEventListener('visibilitychange', refresh, { signal: mine });
     const timer = setInterval(refresh, NEW_DAY_CHECK_MS);
-    signal.addEventListener('abort', () => clearInterval(timer));
+    mine.addEventListener('abort', () => clearInterval(timer));
   }
+}
+
+/**
+ * Calls `onLong` after more than 5 minutes in the background. The timer clears the screen while
+ * the phone is awake; the date is checked on return, because timers stop while it sleeps.
+ */
+function watchBackground(onLong, signal) {
+  let hiddenAt = null;
+  let timer = 0;
+  const check = () => {
+    clearTimeout(timer);
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      timer = setTimeout(onLong, ASK_AGAIN_AFTER_MS);
+      return;
+    }
+    const hiddenFor = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    // A negative time means that the clock was changed.
+    if (hiddenFor > ASK_AGAIN_AFTER_MS || hiddenFor < 0) onLong();
+  };
+  document.addEventListener('visibilitychange', check, { signal });
+  signal.addEventListener('abort', () => clearTimeout(timer));
+  check(); // the link may open in a background tab
 }
 
 const leaveButton = (leave) => h('button', { type: 'button', class: 'link', onclick: leave }, fr.partner.close);
