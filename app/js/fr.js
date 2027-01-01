@@ -241,6 +241,32 @@ export const fr = {
     inProgressQuestion: 'Ces règles sont encore en cours',
   },
 
+  import: {
+    entry: 'Importer depuis une autre application',
+    title: 'Importer un historique',
+    text: "Dans Clue, demandez le téléchargement de vos données, puis choisissez ici le fichier reçu. Il est lu sur ce téléphone et n'est envoyé nulle part.",
+    choose: 'Choisir le fichier',
+    passwordTitle: 'Mot de passe du fichier',
+    passwordText: "C'est le mot de passe donné par Clue avec le fichier. Lune ne le conserve pas.",
+    open: 'Ouvrir',
+    found: (n) => (n === 1 ? '1 période de règles trouvée' : `${n} périodes de règles trouvées`),
+    span: (a, b) => `du ${dayMonth(a, true)} au ${dayMonth(b, true)}`,
+    added: (n) => (n === 0 ? 'Tout est déjà dans votre historique.' : n === 1 ? '1 sera ajoutée' : `${n} seront ajoutées`),
+    unknown: (n) => (n === 1 ? "1 donnée n'a pas été reconnue et sera ignorée." : `${n} données n'ont pas été reconnues et seront ignorées.`),
+    onlyDates: 'Seules les dates de vos règles sont reprises.',
+    confirm: 'Importer',
+    cancel: 'Annuler',
+    done: 'Historique importé.',
+    errors: {
+      'bad-password': 'Le mot de passe ne correspond pas.',
+      'bad-zip': 'Ce fichier est endommagé ou illisible.',
+      'entry-not-found': "Ce fichier ne contient pas d'historique reconnu.",
+      'unknown-format': "Ce fichier ne contient pas d'historique reconnu.",
+      'no-periods': 'Aucune date de règles dans ce fichier.',
+      'too-large': 'Ce fichier est trop volumineux.',
+    },
+  },
+
   partner: {
     unlockTitle: 'Vue partagée',
     unlockText: 'Entrez la phrase secrète convenue entre vous.',

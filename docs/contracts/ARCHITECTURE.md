@@ -1,7 +1,7 @@
 # Architecture contract
 
 Every builder and reviewer reads this file first, then the contract for their part:
-`DATA.md`, `PREDICTION.md`, `CRYPTO.md`, `WORDING.md`. `docs/PLAN.md` is the accepted plan;
+`DATA.md`, `PREDICTION.md`, `CRYPTO.md`, `IMPORT.md`, `WORDING.md`. `docs/PLAN.md` is the accepted plan;
 `docs/mockups/` is the visual reference. If a contract is wrong or incomplete, tell the
 manager; do not silently diverge from it.
 
@@ -35,6 +35,7 @@ app/                      the site (deployed as is)
   js/ui/*.js              screens                              (P3)
   js/share/*.js           share link and partner view          (P4)
   js/ics.js               calendar event                       (P5)
+  js/import/*.js          import from another app's export     (P6)
   sw.js, manifest.webmanifest                                  (P5)
 tests/unit/*.test.js      node:test, pure logic, no browser
 tests/e2e/*.test.js       node:test driving Playwright at 390 x 844
@@ -89,6 +90,7 @@ endPeriod(data, date)                → Data   // sets end of the open period
 upsertPeriod(data, {start, end}, originalStart?) → Data   // add or correct a period
 removePeriod(data, start)            → Data
 undoLastAction(data)                 → Data
+mergePeriods(data, imported)         → { data, added, skipped }   // see IMPORT.md
 ```
 All functions are pure: they return a new object and never mutate their argument.
 They throw `Error` with a code in `.message` from this list when the change is impossible:
@@ -133,6 +135,9 @@ share/link.js   buildShareLink(cycle, today, passphrase, baseUrl) → Promise<st
                 openShare(bytes, passphrase) → Promise<Snapshot>
 ics.js          buildIcs(cycle, today) → string
 ```
+
+### Import (P6)
+See IMPORT.md: `import/index.js`, `import/zip.js`, `import/clue.js`.
 
 ## Screens and routing
 

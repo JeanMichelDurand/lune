@@ -1,7 +1,8 @@
 # Encryption contract (P2, P4)
 
 Only the browser's WebCrypto (`crypto.subtle`, `crypto.getRandomValues`) is used. No
-cryptographic code is written by hand or imported.
+cryptographic code is written by hand or imported. (Single exception, for reading another
+app's ZIP only and never for protecting Lune's data: see IMPORT.md.)
 
 ## What is protected, and against what (be honest in the interface and the docs)
 
