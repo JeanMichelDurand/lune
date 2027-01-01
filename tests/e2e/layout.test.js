@@ -22,7 +22,7 @@ const problems = (page) => page.evaluate(() => {
 
 test('every screen fits, with real touch targets, down to 360 px wide and with larger text', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async ({ page }) => {
-    for (const [width, height, font] of [[390, 844, '100%'], [360, 640, '100%'], [360, 740, '150%']]) {
+    for (const [width, height, font] of [[390, 844, '100%'], [360, 640, '100%'], [360, 740, '150%'], [360, 740, '200%']]) {
       await page.setViewportSize({ width, height });
       await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, font);
       const check = async (screen) =>
@@ -50,6 +50,21 @@ test('every screen fits, with real touch targets, down to 360 px wide and with l
       await button(page, 'Retour').tap();
       await page.locator('.home').waitFor();
     }
+  }));
+
+test('the tab labels are whole and apart with text at 200 %', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const boxes = await page.locator('nav span').evaluateAll((spans) => spans.map((s) => {
+      const range = document.createRange();
+      range.selectNodeContents(s);
+      const { left, right } = range.getBoundingClientRect();
+      return { left, right };
+    }));
+    assert.equal(boxes.length, 3);
+    assert.ok(boxes[0].left >= 4 && boxes[2].right <= 356, JSON.stringify(boxes));
+    for (const i of [1, 2]) assert.ok(boxes[i].left - boxes[i - 1].right >= 8, JSON.stringify(boxes));
   }));
 
 test('the main button is in view without scrolling on a short screen', () =>

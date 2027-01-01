@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { fr } from '../fr.js';
 import * as vault from '../store/vault.js';
 import { pinPad, choosePin, waitOn } from './pin-pad.js';
+import { unlockWithPin } from './pin-attempts.js';
 import { toast } from './messages.js';
 
 export function pinChangeScreen(ctx) {
@@ -17,7 +18,7 @@ export function pinChangeScreen(ctx) {
     pad.ask({ title: t.oldTitle });
     step = (oldPin) => attempt(async () => {
       // Checked now rather than after the new PIN has been typed twice.
-      const data = await vault.unlock(oldPin);
+      const data = await unlockWithPin(oldPin);
       if (!ctx.data) return; // locked meanwhile
       ctx.data = data;
       step = choosePin(pad, (newPin) => attempt(async () => {
@@ -40,7 +41,7 @@ export function pinChangeScreen(ctx) {
       askCurrent();
       if (err.message === 'bad-pin') pad.say(t.wrong);
       else if (err.message === 'too-many-attempts') waitOn(pad, err.retryInSeconds);
-      else pad.say(fr.errors.generic);
+      else pad.say(fr.errors.notSaved);
     }
   }
   askCurrent();

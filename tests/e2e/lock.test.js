@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { openApp } from './helpers.js';
 import {
-  MOCKUP_HISTORY, PASSPHRASE, PIN, at, background, bodyText, button, createPin, heading, launched, typePin, using,
+  MOCKUP_HISTORY, PIN, at, background, bodyText, button, heading, launched, patchModule, typePin, using,
 } from './ui-helpers.js';
 
 const SECRET = /janvier|décembre|cycle|dans 11 jours/i;
@@ -15,19 +13,86 @@ test('wrong PIN, waiting time, then the right PIN', () =>
     await page.reload();
     await heading(page, 'Entrez votre code');
     assert.doesNotMatch(await page.evaluate(() => document.body.textContent), SECRET);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       await typePin(page, '000000');
       await page.getByText('Code incorrect.').waitFor();
       await page.locator('.pin-dots:not(.busy)').waitFor();
     }
-    await typePin(page);
-    await page.getByText(/^Trop d'essais\. Réessayez dans \d+ s\.$/).first().waitFor();
+    await typePin(page, '000000'); // the fifth one: the waiting time shows at once
+    await page.locator('.pin-message', { hasText: /^Trop d'essais\. Réessayez dans \d+ s\.$/ }).waitFor();
     assert.equal(await button(page, 'Chiffre 1').getAttribute('aria-disabled'), 'true');
     await page.clock.setFixedTime(new Date(at('2027-01-01', '10:01:00')));
     await page.reload();
     await heading(page, 'Entrez votre code');
     await typePin(page);
     await page.locator('.home').waitFor();
+  }));
+
+test('the waiting time keeps running while the phone sleeps', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    // From the next load on, slow timers never fire, as when the phone sleeps.
+    await page.addInitScript(() => { window.setInterval = () => 0; });
+    await page.reload();
+    await heading(page, 'Entrez votre code');
+    for (let i = 0; i < 5; i++) {
+      await typePin(page, '000000');
+      await page.getByText(i < 4 ? 'Code incorrect.' : /^Trop d'essais/).first().waitFor();
+      await page.locator('.pin-dots:not(.busy)').waitFor();
+    }
+    await background(app, 10);
+    assert.equal(await button(page, 'Chiffre 1').getAttribute('aria-disabled'), 'true');
+    assert.match(await page.locator('.pin-message').innerText(), /dans (19|20) s/);
+    await background(app, 600);
+    assert.equal(await button(page, 'Chiffre 1').getAttribute('aria-disabled'), 'false');
+    await typePin(page);
+    await page.locator('.home').waitFor();
+  }));
+
+test('a lock also removes the messages: they can name a date', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await button(page, 'Elles ont commencé un autre jour\u00a0?').tap();
+    await page.getByRole('dialog').getByLabel('Premier jour').fill('2027-01-12');
+    await button(page.getByRole('dialog'), 'Enregistrer').tap();
+    await page.locator('.toast', { hasText: 'Dates enregistrées.' }).waitFor();
+    await page.waitForTimeout(1100);
+    await button(page, 'Mes règles sont terminées').tap();
+    await page.locator('.sr-only[role=status]', { hasText: "Fin enregistrée\u00a0: aujourd'hui, 12 janvier" }).waitFor({ state: 'attached' });
+    await background(app, 301);
+    await heading(page, 'Entrez votre code');
+    assert.deepEqual(await page.locator('.toast, .sr-only[role=status]').allTextContents(), ['', '']);
+  }));
+
+const WITHOUT_PIN = (source) => source
+  .replace("return 'pin';", "return 'none';")
+  .replace('async function unlock(pin) {', `async function unlock(pin = '${PIN}') {\n  if (window.failUnlock) throw new Error(window.failUnlock);`);
+
+test('a vault without a PIN opens at once and is never locked', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await patchModule(app, 'store/vault.js', WITHOUT_PIN);
+    await page.reload();
+    await page.locator('.home').waitFor();
+    await background(app, 301);
+    await page.waitForTimeout(200);
+    await page.locator('.home').waitFor();
+    await openShare(page);
+    assert.equal(await button(page, 'Changer le code').count(), 0);
+    assert.equal(await button(page, 'Verrouiller').count(), 0);
+  }));
+
+test('start-up offers to erase only when the data is damaged', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await patchModule(app, 'store/vault.js', WITHOUT_PIN);
+    await page.addInitScript(() => { window.failUnlock = 'UnknownError'; });
+    await page.reload();
+    await button(page, 'Réessayer').waitFor({ timeout: 5000 });
+    assert.equal(await button(page, 'Effacer les données de ce téléphone').count(), 0);
+    await page.evaluate(() => { window.failUnlock = 'corrupt'; });
+    await button(page, 'Réessayer').tap();
+    await button(page, 'Effacer les données de ce téléphone').waitFor();
   }));
 
 test('locks after more than 5 minutes in the background, not before', () =>
@@ -141,92 +206,9 @@ test('a change made in another window is reloaded, and said', () =>
     await page.bringToFront();
     await button(page, 'Mes règles ont commencé').tap();
     await page.getByText("Vos données ont été modifiées dans une autre fenêtre. Elles viennent d'être rechargées.").waitFor();
+    await page.getByText(/Votre saisie n'a pas été enregistrée/).waitFor();
     await button(page, 'Mes règles sont terminées').waitFor();
   }));
-
-test('backup: export, then restore on a new phone and over existing data', async () => {
-  let file;
-  await using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
-    const { page } = app;
-    await openShare(page);
-    assert.match(await bodyText(page), /Aucune sauvegarde pour le moment[\s\S]*Pensez à exporter une sauvegarde/);
-    await button(page, 'Exporter').tap();
-    const sheet = page.getByRole('dialog', { name: 'Phrase secrète de la sauvegarde' });
-    await sheet.getByText(/Une phrase secrète oubliée ne peut pas être retrouvée/).waitFor();
-    const first = sheet.getByLabel('Phrase secrète', { exact: true });
-    const second = sheet.getByLabel('Confirmer la phrase secrète');
-    await first.fill('trop court');
-    await button(sheet, 'Valider').tap();
-    await sheet.getByText('La phrase secrète doit compter au moins 12 caractères.').waitFor();
-    await first.fill(PASSPHRASE);
-    await second.fill(`${PASSPHRASE}x`);
-    await button(sheet, 'Valider').tap();
-    await sheet.getByText('Les deux phrases ne sont pas identiques.').waitFor();
-    await second.fill(PASSPHRASE);
-    const [download] = await Promise.all([page.waitForEvent('download'), button(sheet, 'Valider').tap()]);
-    assert.equal(download.suggestedFilename(), 'lune-2027-01-01.lune');
-    file = { name: 'lune-2027-01-01.lune', mimeType: 'application/octet-stream', buffer: await readFile(await download.path()) };
-    await page.getByText('Sauvegarde exportée.').waitFor();
-    const text = await bodyText(page);
-    assert.match(text, /Dernière sauvegarde\u00a0: aujourd'hui/);
-    assert.doesNotMatch(text, /Pensez à exporter/);
-    assert.ok(!file.buffer.includes('periods'), 'the file is encrypted');
-  });
-
-  const choose = async (page, chosen) => {
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, page.restoreName).tap()]);
-    await chooser.setFiles(chosen);
-  };
-
-  // A new phone.
-  await using(openApp({ now: at('2027-01-02') }), async (app) => {
-    const { page } = app;
-    page.restoreName = "J'ai une sauvegarde";
-    await page.goto(app.url);
-    await choose(page, { name: 'photo.lune', mimeType: 'application/octet-stream', buffer: Buffer.from('not a backup') });
-    await page.getByText("Ce fichier n'est pas une sauvegarde Lune.").waitFor();
-    await choose(page, file);
-    const sheet = page.getByRole('dialog', { name: 'Phrase secrète de cette sauvegarde' });
-    await sheet.getByLabel('Phrase secrète', { exact: true }).fill('une autre phrase secrète');
-    await button(sheet, 'Valider').tap();
-    await sheet.getByText('La phrase secrète ne correspond pas.').waitFor();
-    await sheet.getByLabel('Phrase secrète', { exact: true }).fill(PASSPHRASE);
-    await button(sheet, 'Valider').tap();
-    await heading(page, 'Choisissez un code à 6 chiffres');
-    await typePin(page);
-    await heading(page, 'Confirmez votre code');
-    await typePin(page);
-    await page.locator('.home').waitFor();
-    assert.match(await bodyText(page), /dans 10 jours\nvers le mardi 12 janvier, à 2 jours près/);
-    await openShare(page);
-    assert.match(await bodyText(page), /Dernière sauvegarde\u00a0: hier/);
-    assert.deepEqual(app.consoleErrors, []);
-  });
-
-  // Over other data, after a confirmation.
-  await using(openApp({ now: at('2027-01-02') }), async (app) => {
-    const { page } = app;
-    page.restoreName = 'Restaurer';
-    await page.goto(app.url);
-    await createPin(page);
-    await button(page, 'Plus tard').tap();
-    await openShare(page);
-    for (const answer of ['Annuler', 'Restaurer']) {
-      await choose(page, file);
-      const pass = page.getByRole('dialog', { name: 'Phrase secrète de cette sauvegarde' });
-      await pass.getByLabel('Phrase secrète', { exact: true }).fill(PASSPHRASE);
-      await button(pass, 'Valider').tap();
-      const confirm = page.getByRole('dialog', { name: 'Restaurer' });
-      await confirm.getByText(/Restaurer remplace toutes les données/).waitFor();
-      await button(confirm, answer).tap();
-      await confirm.waitFor({ state: 'detached' });
-      if (answer === 'Annuler') assert.match(await bodyText(page), /Aucune sauvegarde pour le moment/);
-    }
-    await page.getByText('Sauvegarde restaurée.').waitFor();
-    await button(page, 'Retour').tap();
-    assert.match(await bodyText(page), /dans 10 jours/);
-  });
-});
 
 test('the back gesture returns to the home screen, and the address never changes', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {

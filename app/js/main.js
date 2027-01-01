@@ -34,10 +34,11 @@ const SCREENS = {
  *   data, cycle, today   the decrypted data, computeCycle(data.periods, today), today's date
  *   view                 small display state of a screen (the month shown), cleared on navigation
  *   hasPin               false when the vault opens without a PIN
- *   commit(mutate, { rethrow })  saves mutate(data, today); see below
+ *   commit(mutate, { rethrow, retry })  saves mutate(data, today); see below
+ *   sync()               takes what another window may have saved; false when that failed
  *   go(screen), lock(), reload()
  */
-const ctx = { data: null, cycle: null, today: null, view: {}, hasPin: true, commit, go, lock, reload };
+const ctx = { data: null, cycle: null, today: null, view: {}, hasPin: true, commit, sync, go, lock, reload };
 const app = { show, enter, start };
 let screen = null;
 let session = 0; // changes at every lock, so that work in progress does not outlive it
@@ -116,15 +117,25 @@ let queue = Promise.resolve();
 /**
  * Saves mutate(data, today), then redraws. Resolves with true once saved. Resolves with false
  * when nothing was saved and the user has been told why (or the app was locked meanwhile).
- * `rethrow`: let the caller show the error thrown by `mutate` (codes of fr.edit.errors).
+ * `rethrow`: let the caller show the error thrown by `mutate`, or 'not-saved' when the storage
+ * failed (codes of fr.edit.errors).
+ * `retry`: after a conflict, apply `mutate` to the data of the other window without asking.
  */
-function commit(mutate, { rethrow = false } = {}) {
-  const result = queue.then(() => commitNow(mutate, rethrow));
+function commit(mutate, options) {
+  return enqueue(() => commitNow(mutate, options));
+}
+
+function sync() {
+  return enqueue(takeStored);
+}
+
+function enqueue(task) {
+  const result = queue.then(task);
   queue = result.catch(() => {});
   return result;
 }
 
-async function commitNow(mutate, rethrow) {
+async function commitNow(mutate, { rethrow = false, retry = false } = {}) {
   if (!ctx.data) return false;
   const mine = session;
   let next;
@@ -132,6 +143,7 @@ async function commitNow(mutate, rethrow) {
     next = mutate(ctx.data, today());
   } catch (err) {
     if (rethrow) throw err;
+    if (err.message === 'nothing-to-undo') return false; // a second tap: already undone
     toast(fr.edit.errors[err.message] ?? fr.errors.generic);
     return false;
   }
@@ -139,9 +151,13 @@ async function commitNow(mutate, rethrow) {
     await vault.save(next);
   } catch (err) {
     if (mine !== session) return false;
-    if (err.message === 'conflict') await reload();
-    else if (err.message === 'locked') await start();
-    else toast(fr.errors.storage); // nothing was saved: the screen keeps the old data
+    if (err.message === 'conflict') {
+      if (!(await takeStored())) return false;
+      if (retry) return commitNow(mutate, { rethrow });
+      toast(fr.errors.conflictNotSaved);
+    } else if (err.message === 'locked') await start();
+    else if (rethrow) throw new Error('not-saved');
+    else toast(fr.errors.notSaved); // the screen keeps the old data
     return false;
   }
   if (mine !== session) return false;
@@ -152,22 +168,29 @@ async function commitNow(mutate, rethrow) {
 
 /** Another window changed the data: take its version and say so. */
 async function reload() {
+  if (await takeStored()) toast(fr.errors.conflict);
+}
+
+/** Replaces the data in memory with what is stored. False when the app is no longer open. */
+async function takeStored() {
+  if (!ctx.data) return false;
   const mine = session;
   let data;
   try {
     data = await vault.load();
   } catch {
     if (mine === session) await start(); // erased or replaced: begin again from what is there
-    return;
+    return false;
   }
-  if (mine !== session) return;
+  if (mine !== session) return false;
   try {
     ctx.data = validateData(data, today());
   } catch {
-    return showUnreadable();
+    showUnreadable();
+    return false;
   }
   refresh();
-  toast(fr.errors.conflict);
+  return true;
 }
 
 // ---------- Lock ----------
@@ -194,11 +217,13 @@ function lock() {
  * The data was decrypted but breaks a rule, for example because the phone's clock is wrong.
  * It is left untouched: nothing is saved and erasing is not offered here.
  */
-function showUnreadable() {
+const showUnreadable = () => showRetry(fr.errors.unreadable);
+
+function showRetry(text) {
   forget();
   show(h('main', { class: 'screen plain' },
     h('h1', { tabindex: '-1' }, fr.appName),
-    h('p', { role: 'alert' }, fr.errors.unreadable),
+    h('p', { role: 'alert' }, text),
     h('button', { type: 'button', class: 'btn btn-primary', onclick: start }, fr.errors.retry)));
 }
 
@@ -253,13 +278,14 @@ async function start() {
     ctx.hasPin = (await vault.lockKind()) !== 'none';
     if (ctx.hasPin) return showLock(app);
   } catch {
-    return show(h('main', { class: 'screen plain' },
-      h('h1', { tabindex: '-1' }, fr.appName), h('p', { role: 'alert' }, fr.errors.storage)));
+    return showRetry(fr.errors.storage);
   }
   try {
     enter(await vault.unlock());
-  } catch {
-    showCorrupt(app);
+  } catch (err) {
+    // Only damaged data leads to the screen that offers to erase.
+    if (err.message === 'corrupt') showCorrupt(app);
+    else showRetry(fr.errors.storage);
   }
 }
 

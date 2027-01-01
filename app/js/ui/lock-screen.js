@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { fr } from '../fr.js';
 import * as vault from '../store/vault.js';
 import { pinPad, waitOn } from './pin-pad.js';
+import { unlockWithPin, forgetFailures } from './pin-attempts.js';
 import { confirmSheet } from './sheet.js';
 import { toast } from './messages.js';
 
@@ -15,7 +16,7 @@ export function showLock(app) {
     footer: [h('button', { type: 'button', class: 'link', onclick: () => showForgotten(app) }, t.forgot)],
     async onPin(pin) {
       try {
-        app.enter(await vault.unlock(pin));
+        app.enter(await unlockWithPin(pin));
       } catch (err) {
         if (err.message === 'bad-pin') pad.say(t.wrong);
         else if (err.message === 'too-many-attempts') waitOn(pad, err.retryInSeconds);
@@ -34,6 +35,7 @@ async function wipe(app) {
   if (!(await confirmSheet({ title: t.wipe, text: t.wipeConfirm, action: t.wipe }))) return;
   try {
     await vault.wipe();
+    forgetFailures();
     await app.start();
   } catch {
     toast(fr.errors.storage);

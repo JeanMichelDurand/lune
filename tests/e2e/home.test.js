@@ -86,6 +86,35 @@ test('a double tap declares a start only', () =>
     await button(page, 'Mes règles ont commencé').waitFor();
   }));
 
+test('a start can be declared again right after an undo', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    // In the page, so that the three taps surely take less than the pause.
+    await page.evaluate(async () => {
+      const tap = async (text) => {
+        for (;;) {
+          const found = [...document.querySelectorAll('main button')].find((b) => b.textContent === text);
+          if (found) return found.click();
+          await new Promise((r) => setTimeout(r, 5));
+        }
+      };
+      await tap('Mes règles ont commencé');
+      await tap('Annuler');
+      await tap('Mes règles ont commencé');
+    });
+    await button(page, 'Mes règles sont terminées').waitFor({ timeout: 3000 });
+  }));
+
+test('a double tap on "Annuler" shows no error', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await button(page, 'Mes règles ont commencé').tap();
+    await button(page, 'Annuler').evaluate((b) => { b.click(); b.click(); });
+    await button(page, 'Mes règles ont commencé').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.toast').innerText(), '');
+  }));
+
 test('no data: the home screen invites to touch the button', () =>
   using(launched('2027-01-01'), async (app) => {
     await see(app, 'Bienvenue', 'Touchez le bouton le jour où vos règles commencent.', 'Mes règles ont commencé');
@@ -162,9 +191,16 @@ test('when the phone refuses to store, the app says so and shows nothing as reco
       IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
     });
     await button(page, 'Mes règles ont commencé').tap();
-    await page.getByText("Le stockage du téléphone n'est pas disponible.").waitFor();
+    await page.getByText(/^Rien n'a été enregistré/).waitFor();
     await button(page, 'Mes règles ont commencé').waitFor();
     await seeNot(app, 'Début enregistré');
+
+    await button(page, 'Elles ont commencé un autre jour\u00a0?').tap();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Premier jour').fill('2027-01-11');
+    await button(sheet, 'Enregistrer').tap();
+    await sheet.getByText(/^Rien n'a été enregistré/).waitFor();
+    assert.equal(await sheet.getByLabel('Premier jour').inputValue(), '2027-01-11', 'what was typed is kept');
   }));
 
 test('the screen follows the day when the app stays open', () =>

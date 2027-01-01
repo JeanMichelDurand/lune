@@ -18,12 +18,17 @@ async function exportData(ctx) {
     const file = await askPassphrase({
       title: t.backupPassTitle,
       choose: true,
-      // The file says itself that it is a backup of today, so a restore shows the right date.
-      use: (passphrase) => exportBackup(markBackup(ctx.data, ctx.today), passphrase),
+      use: async (passphrase) => {
+        // Another window may have recorded something since this one read the data.
+        if (!(await ctx.sync())) return null;
+        // The file says itself that it is a backup of today, so a restore shows the right date.
+        return exportBackup(markBackup(ctx.data, ctx.today), passphrase);
+      },
     });
     if (!file) return;
     download(file.filename, file.bytes);
-    if (await ctx.commit(markBackup)) toast(t.exportDone);
+    const dated = await ctx.commit(markBackup, { rethrow: true, retry: true }).catch(() => false);
+    if (ctx.data) toast(dated ? t.exportDone : t.exportDoneUndated);
   } catch {
     toast(fr.errors.generic);
   }

@@ -26,15 +26,18 @@ export function periodFields({ period = null, today, isLatest, periodLength }) {
     return diffDays(start.value, today) < LONGEST && isLatest(start.value);
   };
   const ongoingRow = h('label', { class: 'check', for: ongoing.id }, ongoing, fr.welcome.inProgressQuestion);
-  const endRow = h('div', { class: 'field' }, h('label', { for: end.id }, t.endOptional), end);
+  const endLabel = h('label', { for: end.id });
+  const endRow = h('div', { class: 'field' }, endLabel, end);
 
   function update() {
     const possible = canBeOngoing();
     if (!touched) {
+      // Never ticked by itself once an end is known: clearing that date must not reopen the period.
       ongoing.checked = possible && !end.value &&
-        (period !== null || diffDays(start.value, today) < periodLength);
+        (period ? period.end === null : diffDays(start.value, today) < periodLength);
     }
     ongoingRow.hidden = !possible;
+    endLabel.textContent = possible ? t.end : t.endOptional;
     endRow.hidden = possible && ongoing.checked;
     end.min = start.value;
   }
@@ -43,6 +46,7 @@ export function periodFields({ period = null, today, isLatest, periodLength }) {
     start.removeAttribute('aria-invalid');
     end.removeAttribute('aria-invalid');
   }
+  end.addEventListener('input', () => { touched = true; });
   for (const input of [start, end]) input.addEventListener('input', () => { clearError(); update(); });
   ongoing.addEventListener('change', () => { touched = true; clearError(); update(); });
   update();
@@ -64,6 +68,10 @@ export function periodFields({ period = null, today, isLatest, periodLength }) {
     },
     showError(err) {
       const code = err.message;
+      if (code === 'not-saved') { // the dates are right, the storage failed
+        error.textContent = t.errors[code];
+        return;
+      }
       const onEnd = err.field === 'end' || END_ERRORS.has(code) ||
         (code === 'future-date' && compare(start.value, today) <= 0);
       const field = onEnd ? end : start;

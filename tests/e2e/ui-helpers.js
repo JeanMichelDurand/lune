@@ -1,4 +1,5 @@
 // Steps shared by the interface tests. Every date below is invented.
+import { readFile } from 'node:fs/promises';
 import { openApp } from './helpers.js';
 
 export const PIN = '135790';
@@ -12,6 +13,9 @@ export const MOCKUP_HISTORY = [
   ['2026-09-22', '2026-09-26'],
   ['2026-08-25', '2026-08-29'],
 ];
+
+/** "Dernier jour", followed by "(facultatif)" when it is optional. */
+export const LAST_DAY = /^Dernier jour/;
 
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
 export const at = (date, time = '10:00:00') => `${date}T${time}+01:00`;
@@ -42,7 +46,7 @@ export async function enterPeriods(page, periods) {
     await form.getByLabel('Premier jour').fill(start);
     const ongoing = form.getByLabel('Ces règles sont encore en cours');
     if (await ongoing.isVisible()) await ongoing.setChecked(end === null);
-    if (end) await form.getByLabel('Dernier jour (facultatif)').fill(end);
+    if (end) await form.getByLabel(LAST_DAY).fill(end);
   }
   await button(page, 'Terminer').tap();
   await page.locator('.home').waitFor();
@@ -51,14 +55,27 @@ export async function enterPeriods(page, periods) {
 /** A new phone: the app on its welcome screen on `date`. */
 export async function openAppAt(date) {
   const app = await openApp({ now: at(date) });
+  app.page.setDefaultTimeout(10000); // a failure shows quickly
   await app.page.goto(app.url);
   await button(app.page, 'Commencer').waitFor();
   return app;
 }
 
+/**
+ * Serves a changed copy of a source file, for states that the real modules cannot reach yet.
+ * `change(source)` must change it, otherwise the test would prove nothing.
+ */
+export async function patchModule(app, file, change) {
+  const source = await readFile(new URL(`../../app/js/${file}`, import.meta.url), 'utf8');
+  const body = change(source);
+  if (body === source) throw new Error(`nothing changed in ${file}`);
+  await app.context.route(`**/js/${file}`, (route) => route.fulfill({ body, contentType: 'text/javascript' }));
+}
+
 /** Opens the app on `date` and goes through the first launch. */
 export async function launched(date, periods = []) {
   const app = await openApp({ now: at(date) });
+  app.page.setDefaultTimeout(10000); // a failure shows quickly
   try {
     await app.page.goto(app.url);
     await createPin(app.page);

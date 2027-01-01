@@ -91,20 +91,25 @@ export function pinPad({ onPin, footer = [] }) {
 
 /** Counts down the waiting time imposed by the vault after wrong attempts. */
 export function waitOn(pad, seconds) {
-  let left = Math.ceil(seconds);
+  // Counted from the clock: timers stop while the phone sleeps.
+  const startedAt = Date.now();
   pad.block(true);
-  announce(fr.pin.wait(left));
+  announce(fr.pin.wait(Math.ceil(seconds)));
   const tick = () => {
-    if (left <= 0 || !pad.element.isConnected) {
+    const spent = (Date.now() - startedAt) / 1000;
+    const left = Math.ceil(seconds - spent);
+    // A clock set backwards also ends the count: the vault decides at the next attempt.
+    if (left <= 0 || spent < 0 || !pad.element.isConnected) {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
       pad.block(false);
       pad.say('');
       return;
     }
     pad.say(fr.pin.wait(left), true);
-    left -= 1;
   };
   const timer = setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', tick);
   tick();
 }
 

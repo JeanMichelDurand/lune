@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOCKUP_HISTORY, bodyText, button, createPin, enterPeriods, heading, openAppAt, typePin, using } from './ui-helpers.js';
+import { LAST_DAY, MOCKUP_HISTORY, bodyText, button, createPin, enterPeriods, heading, openAppAt, typePin, using } from './ui-helpers.js';
 
 const opened = () => openAppAt('2027-01-01');
 
@@ -52,10 +52,10 @@ test('mistakes in the past periods are explained next to the field, and nothing 
     await createPin(page);
     const first = page.locator('section.card').nth(0);
     await first.getByLabel('Premier jour').fill('2026-12-15');
-    await first.getByLabel('Dernier jour (facultatif)').fill('2026-12-10');
+    await first.getByLabel(LAST_DAY).fill('2026-12-10');
     await button(page, 'Terminer').tap();
     await first.getByText('Le dernier jour est avant le premier jour.').waitFor();
-    await first.getByLabel('Dernier jour (facultatif)').fill('2026-12-19');
+    await first.getByLabel(LAST_DAY).fill('2026-12-19');
 
     await button(page, 'Ajouter des règles plus anciennes').tap();
     const second = page.locator('section.card').nth(1);
@@ -77,9 +77,25 @@ test('recent periods must say whether they are over', () =>
     const ongoing = page.getByLabel('Ces règles sont encore en cours');
     assert.equal(await ongoing.isChecked(), true);
     await ongoing.setChecked(false);
+    await page.getByLabel('Dernier jour', { exact: true }).waitFor(); // required: not "(facultatif)"
     await button(page, 'Terminer').tap();
     await page.getByText('Indiquez le dernier jour, ou cochez la case').waitFor();
     await ongoing.setChecked(true);
     await button(page, 'Terminer').tap();
     await button(page, 'Mes règles sont terminées').waitFor();
+  }));
+
+test('"Plus tard" asks before dropping dates already typed', () =>
+  using(opened(), async (app) => {
+    const { page } = app;
+    await createPin(page);
+    await page.getByLabel('Premier jour').fill('2026-12-15');
+    await button(page, 'Plus tard').tap();
+    const sheet = page.getByRole('dialog');
+    await button(sheet, 'Annuler').tap();
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await page.getByLabel('Premier jour').inputValue(), '2026-12-15');
+    await button(page, 'Plus tard').tap();
+    await button(sheet, 'Continuer').tap();
+    await page.getByText('Bienvenue').waitFor();
   }));
