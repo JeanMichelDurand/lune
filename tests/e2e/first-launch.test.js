@@ -126,3 +126,11 @@ test('a first launch finished in another window is said, on the PIN screen', () 
     await heading(page, 'Entrez votre code');
     await page.locator('.toast', { hasText: 'Vos données ont été modifiées dans une autre fenêtre.' }).waitFor();
   }));
+
+test('the import is offered before the date fields', () =>
+  using(opened(), async ({ page }) => {
+    await createPin(page);
+    const entry = await button(page, 'Importer depuis une autre application').boundingBox();
+    const field = await page.getByLabel('Premier jour').boundingBox();
+    assert.ok(entry.y + entry.height <= field.y);
+  }));

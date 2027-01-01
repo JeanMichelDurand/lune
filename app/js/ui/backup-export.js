@@ -86,6 +86,11 @@ function offerFile(ctx, { filename, type, bytes }, periods) {
     const button = (look, text, onclick) => h('button', { type: 'button', class: `btn ${look}`, onclick }, text);
     return h('div', { class: 'stack' },
       h('p', { class: 'soft' }, t.backupReadyText),
+      // Read from the page: the app does not know where it is published.
+      h('div', { class: 'address' },
+        h('p', { class: 'soft' }, t.backupAddress),
+        h('p', { class: 'address-text' }, location.origin + location.pathname),
+        h('p', { class: 'soft' }, t.backupAddressNote)),
       sendable && button('btn-primary', t.sendBackup, send),
       button(sendable ? 'btn-outline' : 'btn-primary', t.saveBackup, save),
       status,

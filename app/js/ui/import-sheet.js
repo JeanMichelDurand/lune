@@ -87,7 +87,7 @@ export async function openImportSheet(ctx, onDone, change) {
     function askPassword() {
       const error = errorLine();
       const input = h('input', {
-        type: 'password', id: uid('password'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+        type: 'password', id: uid('password'), autocomplete: 'one-time-code', autocapitalize: 'none', spellcheck: 'false',
         'aria-describedby': error.id, oninput: () => { error.textContent = ''; },
         onkeydown: (e) => { if (e.key === 'Enter') submit(); },
       });

@@ -5,7 +5,7 @@ import { today } from '../core/dates.js';
 import { validateData } from '../core/model.js';
 import { hasChecksum, importBackup } from '../store/backup.js';
 import { askPassphrase } from './passphrase.js';
-import { toast } from './messages.js';
+import { clearToast, toast } from './messages.js';
 
 const MAX_BYTES = 5_000_000; // a real backup holds a few kilobytes
 
@@ -27,6 +27,7 @@ export function chooseFile() {
  * `stillWanted()` is asked after the file picker: the app may have locked behind it.
  */
 export async function readBackupFile(stillWanted = () => true) {
+  clearToast(); // about an earlier file
   const file = await chooseFile();
   if (!file || !stillWanted()) return null;
   try {

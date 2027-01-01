@@ -98,7 +98,7 @@ export const fr = {
     start: 'Mes règles ont commencé',
     end: 'Mes règles sont terminées',
     otherDay: 'Elles ont commencé un autre jour\u00a0?',
-    fixStart: 'Corriger la date de début',
+    fixDates: 'Corriger les dates',
     startRecorded: (when) => `Début enregistré\u00a0: ${when}`,
     endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
@@ -118,6 +118,7 @@ export const fr = {
     legendOvulation: 'Ovulation estimée',
     legendToday: "Aujourd'hui",
     nextPeriod: 'Prochaines règles',
+    margin: (n) => `à ${days(n)} près`,
     fertile: 'Période fertile',
     ovulation: 'Ovulation estimée',
     notice:
@@ -201,10 +202,13 @@ export const fr = {
       "Android peut effacer les données d'une application web. Pensez à exporter une sauvegarde.",
     backupPassTitle: 'Phrase secrète de la sauvegarde',
     backupPassText:
-      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Gardez-la ailleurs que sur celui-ci.",
+      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Notez-la ailleurs, et prenez-en une différente de celle du partage.",
     backupReady: 'La sauvegarde est prête.',
     backupReadyText:
-      'Envoyez-la vers un espace de stockage en ligne ou un autre appareil\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',
+      'Envoyez-la par exemple vers Google Drive, ou à vous-même par e-mail\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',
+    backupAddress:
+      'Sur un nouveau téléphone, ouvrez Lune à cette adresse, puis touchez «\u00a0Restaurer une sauvegarde\u00a0»\u00a0:',
+    backupAddressNote: 'Notez-la avec votre phrase secrète.',
     sendBackup: 'Envoyer la sauvegarde',
     saveBackup: 'Enregistrer sur ce téléphone',
     backupSent: "Sauvegarde transmise à l'application choisie. Vérifiez qu'elle s'y trouve bien.",
@@ -221,9 +225,10 @@ export const fr = {
     badPassphrase: 'La phrase secrète ne correspond pas.',
     badPassphraseOrFile: 'La phrase secrète ne correspond pas, ou le fichier est endommagé.',
     calendarTitle: "Rappel dans l'agenda",
-    calendarText: "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre.",
+    calendarText:
+      "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre. Cet agenda est souvent synchronisé avec votre compte.",
     addToCalendar: "Ajouter à l'agenda",
-    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    privacy: "Vos données restent sur ce téléphone, chiffrées. Aucun compte, aucune publicité. Rien n'en sort sans votre accord.",
     changePin: 'Changer le code',
     lockNow: 'Verrouiller',
   },
@@ -245,7 +250,8 @@ export const fr = {
     unlockTitle: 'Entrez votre code',
     createTitle: 'Choisissez un code à 6 chiffres',
     confirmTitle: 'Confirmez votre code',
-    createText: "Il vous sera demandé à chaque ouverture et protège vos données sur ce téléphone.",
+    createText:
+      "Il vous sera demandé à l'ouverture. Il protège vos données d'un regard indiscret, mais pas d'un expert qui copierait le contenu du téléphone.",
     unrecoverable:
       'Un code oublié ne peut pas être retrouvé. Sans lui, seules vos sauvegardes permettent de récupérer vos données.',
     wrong: 'Code incorrect.',
@@ -262,13 +268,14 @@ export const fr = {
     forgotText:
       'Le code ne peut pas être retrouvé. Vous pouvez effacer les données de ce téléphone, puis restaurer une sauvegarde.',
     wipe: 'Effacer les données de ce téléphone',
-    wipeConfirm: 'Effacer définitivement toutes les données de ce téléphone\u00a0?',
+    wipeConfirm:
+      'Toutes vos dates seront effacées de ce téléphone. Sans sauvegarde, elles seront perdues. Continuer\u00a0?',
   },
 
   welcome: {
     title: 'Lune',
     text: 'Un suivi de cycle simple et privé.',
-    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    privacy: "Vos données restent sur ce téléphone, chiffrées. Aucun compte, aucune publicité. Rien n'en sort sans votre accord.",
     begin: 'Commencer',
     restore: 'Restaurer une sauvegarde',
     pastTitle: 'Vos dernières règles',
@@ -330,6 +337,7 @@ export const fr = {
     notice: 'Ces dates sont des estimations. Pour les mettre à jour, demandez-lui un nouveau lien.',
     contraception: 'Elles ne conviennent pas comme moyen de contraception.',
     wrongClock: 'La date de ce téléphone semble incorrecte. Vérifiez-la, puis rouvrez le lien.',
+    reopen: 'Pour revoir cette page, rouvrez le lien reçu.',
     close: 'Fermer cette vue',
   },
 

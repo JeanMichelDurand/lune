@@ -63,12 +63,20 @@ function summary(cycle) {
     return h('section', { class: 'card next' },
       h('div', { class: 'card-strong' }, fr.home.staleTitle), h('div', { class: 'card-small' }, fr.home.staleText));
   }
-  const row = (name, value) => h('div', null, h('dt', null, name), h('dd', null, value));
+  const row = (name, value, note) => h('div', null, h('dt', null, name),
+    h('dd', null, value, note && h('span', { class: 'facts-note' }, note)));
   const { next, nextFertile } = cycle;
   return h('dl', { class: 'card facts' },
-    row(t.nextPeriod, next.status === 'late' ? fr.home.late(next.lateDays) : dateRange(next.start, next.end)),
+    nextRow(),
     nextFertile && row(t.fertile, dateRange(nextFertile.fertileStart, nextFertile.fertileEnd)),
     nextFertile && row(t.ovulation, dayMonth(nextFertile.ovulation)));
+
+  /** Same words as on the home screen once the expected date has come. */
+  function nextRow() {
+    if (next.status === 'late') return row(t.nextPeriod, fr.home.late(next.lateDays));
+    if (next.status === 'due') return row(t.nextPeriod, fr.home.todayOrSoon, fr.home.around(next.start, cycle.margin));
+    return row(t.nextPeriod, dateRange(next.start, next.end), t.margin(cycle.margin));
+  }
 }
 
 function legend() {

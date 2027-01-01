@@ -6,6 +6,7 @@ import { fr, titleDate, dateRange } from '../fr.js';
 import { compare, diffDays, today } from '../core/dates.js';
 import { projectCycle } from '../core/predict.js';
 import { isShareFragment, readShareFragment, openShare } from '../share/link.js';
+import { beforeUncover } from './cover.js';
 import { cycleRing, emptyRing, ringLegend } from './ring.js';
 
 const NEW_DAY_CHECK_MS = 30000;
@@ -117,6 +118,7 @@ function watchBackground(onLong, signal) {
     if (hiddenFor > ASK_AGAIN_AFTER_MS || hiddenFor < 0) onLong();
   };
   document.addEventListener('visibilitychange', check, { signal });
+  beforeUncover(check, signal); // whatever event comes first; a second call does nothing
   signal.addEventListener('abort', () => clearTimeout(timer));
   check(); // the link may open in a background tab
 }
@@ -135,7 +137,7 @@ function passphraseScreen({ submit, leave }) {
   const t = fr.partner;
   const error = h('p', { class: 'error', id: uid('error'), role: 'alert' });
   const input = h('input', {
-    type: 'password', id: uid('pass'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+    type: 'password', id: uid('pass'), autocomplete: 'one-time-code', autocapitalize: 'none', spellcheck: 'false',
     'aria-describedby': error.id, oninput: () => { error.textContent = ''; },
     onkeydown: (e) => { if (e.key === 'Enter') go(); },
   });
@@ -168,6 +170,7 @@ function passphraseScreen({ submit, leave }) {
     h('label', { class: 'check', for: reveal.id }, reveal, fr.passphrase.show),
     error,
     button,
+    h('p', { class: 'hint' }, t.reopen),
     leaveButton(leave));
 }
 
@@ -175,6 +178,7 @@ function passphraseScreen({ submit, leave }) {
 function sharedScreen(snapshot, day, leave) {
   const t = fr.partner;
   const { sharedOn, lastStart, lastEnd, cycleLength, periodLength, margin } = snapshot;
+  let outdated = false; // set by content(): opening the same link again would be of no use
   return h('main', { class: 'screen partner' },
     h('header', null,
       h('div', { class: 'eyebrow' }, fr.home.eyebrow),
@@ -185,6 +189,7 @@ function sharedScreen(snapshot, day, leave) {
     content(),
     h('div', { class: 'partner-foot' },
       h('p', { class: 'soft' }, `${t.notice} ${t.contraception}`),
+      !outdated && h('p', { class: 'hint' }, t.reopen),
       leaveButton(leave)));
 
   function content() {
@@ -195,7 +200,10 @@ function sharedScreen(snapshot, day, leave) {
     const cycle = projectCycle({ last, cycleLength, periodLength, margin }, day);
     const { next, nextFertile } = cycle;
     // The link may simply be old: never say, or let the day count say, that the period is late.
-    if (next.status === 'late' || next.status === 'stale') return only(t.outdated);
+    if (next.status === 'late' || next.status === 'stale') {
+      outdated = true;
+      return only(t.outdated);
+    }
     // Nobody can tell this phone that the period ended: trust its usual length only.
     const inProgress = cycle.inProgress && cycle.cycleDay <= periodLength;
     const row = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value));

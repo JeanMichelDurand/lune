@@ -93,7 +93,7 @@ export function homeScreen(ctx) {
     : h('button', { type: 'button', class: 'btn-main', onclick: () => declare(startPeriod) }, icon('drop'), t.start);
 
   const otherDay = cycle.inProgress
-    ? h('button', { type: 'button', class: 'link', onclick: () => openEditSheet(ctx, cycle.last.start) }, t.fixStart)
+    ? h('button', { type: 'button', class: 'link', onclick: () => openEditSheet(ctx, cycle.last.start) }, t.fixDates)
     : h('button', { type: 'button', class: 'link', onclick: () => openEditSheet(ctx) }, t.otherDay);
 
   return h('main', { class: `screen home${cycle.inProgress ? ' in-progress' : ''}${done ? ' has-banner' : ''}${prompted ? ' has-prompt' : ''}` },
