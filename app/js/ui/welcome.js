@@ -8,6 +8,7 @@ import { pinPad, choosePin } from './pin-pad.js';
 import { readBackupFile } from './backup-file.js';
 import { periodFields } from './period-fields.js';
 import { importEntry } from './import-entry.js';
+import { confirmSheet } from './sheet.js';
 import { toast } from './messages.js';
 
 /** `app`: { show(element), enter(data, screen), start() } from main.js. */
@@ -87,6 +88,11 @@ export function firstPeriodsScreen(ctx) {
       current.showError(err);
     }
   }
+  async function skip() {
+    const typed = forms.some(({ fields }) => !fields.isBlank());
+    if (typed && !(await confirmSheet({ title: t.skipTitle, text: t.skipText, action: t.skipConfirm }))) return;
+    ctx.go('home');
+  }
   addForm();
 
   return h('main', { class: 'screen first' },
@@ -98,5 +104,5 @@ export function firstPeriodsScreen(ctx) {
     }, icon('plus', 20, 2.2), t.pastAdd),
     importEntry(ctx, () => ctx.go('home')),
     h('button', { type: 'button', class: 'btn btn-primary', onclick: finish }, t.pastDone),
-    h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => ctx.go('home') }, t.pastSkip));
+    h('button', { type: 'button', class: 'btn btn-quiet', onclick: skip }, t.pastSkip));
 }

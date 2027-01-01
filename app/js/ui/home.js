@@ -54,6 +54,7 @@ function nextCard(cycle, today) {
 // declare a start and, at once, its end.
 const PAUSE_MS = 1000;
 let paused = false;
+let pauseTimer = 0;
 
 export function homeScreen(ctx) {
   const t = fr.home;
@@ -72,8 +73,14 @@ export function homeScreen(ctx) {
     try {
       await act(mutate, () => lastActionText(ctx.data, ctx.today) ?? '');
     } finally {
-      setTimeout(() => { paused = false; }, PAUSE_MS);
+      pauseTimer = setTimeout(() => { paused = false; }, PAUSE_MS);
     }
+  }
+  async function undo() {
+    // Undoing is deliberate: the main button must answer at once afterwards.
+    clearTimeout(pauseTimer);
+    paused = false;
+    await act(undoLastAction, () => t.undone);
   }
 
   const done = lastActionText(data, today);
@@ -98,7 +105,7 @@ export function homeScreen(ctx) {
       }, icon('share', 20))),
     done && h('div', { class: 'undo' },
       h('div', null, done),
-      h('button', { type: 'button', onclick: () => act(undoLastAction, () => t.undone) }, t.undo)),
+      h('button', { type: 'button', onclick: undo }, t.undo)),
     noEstimate ? emptyRing() : cycleRing(cycle),
     !noEstimate && !cycle.inProgress && ringLegend(),
     nextCard(cycle, today),

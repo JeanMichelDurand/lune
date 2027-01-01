@@ -21,7 +21,7 @@ export async function openEditSheet(ctx, originalStart) {
     async function save() {
       try {
         const value = fields.read();
-        // false: not saved for a reason already shown (reloaded data, lock, storage).
+        // false: not saved for a reason already shown (reloaded data) or because of a lock.
         close((await ctx.commit((d, now) => upsertPeriod(d, value, now, period?.start), { rethrow: true })) ? t.saved : null);
       } catch (err) {
         fields.showError(err);
@@ -32,7 +32,12 @@ export async function openEditSheet(ctx, originalStart) {
         title: period.end ? dateRange(period.start, period.end) : dayMonth(period.start, true),
         text: t.removeConfirm, action: t.remove,
       });
-      if (sure) close((await ctx.commit((d) => removePeriod(d, period.start))) ? t.removed : null);
+      if (!sure) return;
+      try {
+        close((await ctx.commit((d) => removePeriod(d, period.start), { rethrow: true })) ? t.removed : null);
+      } catch (err) {
+        fields.showError(err);
+      }
     }
     return h('div', { class: 'stack' }, fields.element,
       h('button', { type: 'button', class: 'btn btn-primary', onclick: save }, t.save),
