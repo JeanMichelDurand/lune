@@ -182,6 +182,11 @@ export const fr = {
     copyLink: 'Copier le lien',
     linkCopied: 'Lien copié.',
     nothingToShare: "Enregistrez d'abord un début de règles.",
+    datePassed: 'La date prévue est passée. Enregistrez vos prochaines règles avant de créer un lien.',
+    cannotRevoke:
+      'Un lien envoyé ne peut pas être annulé\u00a0: il reste lisible avec la phrase secrète.',
+    sendFailed: "L'envoi n'a pas abouti. Copiez le lien, puis collez-le dans votre messagerie.",
+    close: 'Fermer',
     backupTitle: 'Sauvegarde',
     backupText: 'Un fichier chiffré, protégé par votre phrase secrète, à garder où vous voulez.',
     export: 'Exporter',
@@ -306,6 +311,8 @@ export const fr = {
     nextFertile: 'Période fertile suivante',
     notice: 'Ces dates sont des estimations. Pour les mettre à jour, demandez-lui un nouveau lien.',
     contraception: 'Elles ne conviennent pas comme moyen de contraception.',
+    wrongClock: 'La date de ce téléphone semble incorrecte. Vérifiez-la, puis rouvrez le lien.',
+    close: 'Fermer cette vue',
   },
 
   ics: { title: 'Rappel', filename: 'rappel.ics' },
