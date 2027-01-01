@@ -2,6 +2,7 @@
 // The file is one line of text, because phones share and keep text files without trouble.
 import { today } from '../core/dates.js';
 import { KIND, fromBase64Url, open, seal, toBase64Url } from './envelope.js';
+import { toPaddedJson } from './plaintext.js';
 
 const PREFIX = 'LUNE-BACKUP-1:';
 const DASH = PREFIX.charCodeAt(4); // the binary envelope has its version number there
@@ -14,9 +15,7 @@ async function checksum(bytes) {
 
 /** Encrypts the whole Data document. The caller shares or downloads `bytes`. */
 export async function exportBackup(data, passphrase) {
-  if (data === null || typeof data !== 'object') throw new Error('invalid-data');
-  const plaintext = new TextEncoder().encode(JSON.stringify(data));
-  const envelope = await seal(KIND.BACKUP, plaintext, passphrase);
+  const envelope = await seal(KIND.BACKUP, toPaddedJson(data), passphrase);
   return {
     filename: `lune-${today()}.txt`,
     type: 'text/plain',

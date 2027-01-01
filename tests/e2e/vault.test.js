@@ -2,6 +2,8 @@
 // All PINs and dates are invented.
 import { test } from './test.js';
 import assert from 'node:assert/strict';
+import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
+import { addDays } from '../../app/js/core/dates.js';
 import { openApp } from './helpers.js';
 
 const T0 = Date.parse('2027-01-10T09:00:00+01:00');
@@ -76,6 +78,17 @@ const raw = (page, edit = '') =>
     return { keys, vault: plain(vault), attempts: plain(attempts) };
   }, edit);
 
+// Independent reading of the record with node:crypto, from docs/contracts/CRYPTO.md alone.
+const DATA_AAD = 'lune/vault/v1/data';
+function nodeDecrypt(key, iv, aad, bytes) {
+  const buf = Buffer.from(bytes);
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv)).setAAD(Buffer.from(aad));
+  decipher.setAuthTag(buf.subarray(-16));
+  return Buffer.concat([decipher.update(buf.subarray(0, -16)), decipher.final()]);
+}
+const nodeDek = ({ slot }) =>
+  nodeDecrypt(pbkdf2Sync(PIN, Buffer.from(slot.salt), 600000, 32, 'sha256'), slot.iv, 'lune/vault/v1/slot', slot.wrapped);
+
 test('create, save, load, lock and unlock', () => withApp(async ({ page }) => {
   assert.equal(await call(page, 'exists'), false);
   assert.equal(await call(page, 'lockKind'), 'pin');
@@ -143,16 +156,43 @@ test('record layout, and fresh IVs at every write', () => withApp(async ({ page 
 test('the stored record can be read from the contract alone', () => withApp(async ({ page }) => {
   await call(page, 'create', PIN, B);
   const { vault } = await raw(page);
-  const { pbkdf2Sync, createDecipheriv } = await import('node:crypto');
-  const decrypt = (key, iv, aad, bytes) => {
-    const buf = Buffer.from(bytes);
-    const d = createDecipheriv('aes-256-gcm', key, Buffer.from(iv)).setAAD(Buffer.from(aad));
-    d.setAuthTag(buf.subarray(-16));
-    return Buffer.concat([d.update(buf.subarray(0, -16)), d.final()]);
-  };
-  const kek = pbkdf2Sync(PIN, Buffer.from(vault.slot.salt), 600000, 32, 'sha256');
-  const dek = decrypt(kek, vault.slot.iv, 'lune/vault/v1/slot', vault.slot.wrapped);
-  assert.deepEqual(JSON.parse(decrypt(dek, vault.data.iv, 'lune/vault/v1/data', vault.data.ct).toString()), B);
+  assert.equal(nodeDecrypt(nodeDek(vault), vault.data.iv, DATA_AAD, vault.data.ct).toString(), JSON.stringify(B).padEnd(4096, ' '));
+}));
+
+test('the size of the record does not tell how many periods it holds', () => withApp(async ({ page }) => {
+  const periods = (n) => Array.from({ length: n }, (_, i) => ({ start: addDays('2022-01-03', 28 * i), end: addDays('2022-01-07', 28 * i) }));
+  const size = async () => (await raw(page)).vault.data.ct.length;
+  await call(page, 'create', PIN, { ...A, periods: periods(1) });
+  assert.equal(await size(), 4096 + 16);
+  await call(page, 'save', { ...A, periods: periods(60) });
+  assert.equal(await size(), 4096 + 16);
+  assert.deepEqual(await call(page, 'load'), { ...A, periods: periods(60) });
+}));
+
+test('a vault written before padding opens, and is padded at the next save', () => withApp(async ({ page }) => {
+  await call(page, 'create', PIN, A);
+  await call(page, 'lock');
+  // The record as the earlier version wrote it: the same key, the JSON without padding.
+  const dek = nodeDek((await raw(page)).vault);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', dek, iv).setAAD(Buffer.from(DATA_AAD));
+  const ct = Buffer.concat([cipher.update(JSON.stringify(B)), cipher.final(), cipher.getAuthTag()]);
+  await page.evaluate(async (data) => {
+    const wait = (req) => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
+    const db = await wait(indexedDB.open('lune', 1));
+    const store = db.transaction('kv', 'readwrite').objectStore('kv');
+    const vault = await wait(store.get('vault'));
+    await wait(store.put({ ...vault, data: { iv: new Uint8Array(data.iv), ct: new Uint8Array(data.ct) } }, 'vault'));
+    db.close();
+  }, { iv: [...iv], ct: [...ct] });
+  assert.equal((await raw(page)).vault.data.ct.length, JSON.stringify(B).length + 16);
+
+  assert.deepEqual(await call(page, 'unlock', PIN), B);
+  assert.deepEqual(await call(page, 'load'), B);
+  await call(page, 'save', B);
+  const { vault } = await raw(page);
+  assert.equal(nodeDecrypt(dek, vault.data.iv, DATA_AAD, vault.data.ct).toString(), JSON.stringify(B).padEnd(4096, ' '));
+  assert.deepEqual(await call(page, 'load'), B);
 }));
 
 test('wrong PINs are slowed down, and a success resets the count', () => withApp(async ({ page, setNow }) => {

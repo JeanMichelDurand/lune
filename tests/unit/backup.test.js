@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { exportBackup, importBackup } from '../../app/js/store/backup.js';
 import { KIND, fromBase64Url, open, seal, toBase64Url } from '../../app/js/store/envelope.js';
-import { today } from '../../app/js/core/dates.js';
+import { addDays, today } from '../../app/js/core/dates.js';
 import { validateData } from '../../app/js/core/model.js';
 
 const PASS = 'lanterne océan brioche sentier'; // invented
@@ -27,8 +27,26 @@ test('export then import gives the same document', async () => {
   assert.deepEqual(await importBackup(bytes, PASS), DATA);
   const envelope = fromBase64Url(Buffer.from(bytes).toString().split(':')[1]);
   assert.equal(Buffer.from(bytes).toString().split(':')[2], createHash('sha256').update(envelope).digest('hex').slice(0, 16));
-  assert.equal(new TextDecoder().decode(await open(KIND.BACKUP, envelope, PASS)), JSON.stringify(DATA));
+  assert.equal(new TextDecoder().decode(await open(KIND.BACKUP, envelope, PASS)), JSON.stringify(DATA).padEnd(4096, ' '));
   assert.deepEqual(await importBackup(envelope, PASS), DATA, 'the bare binary envelope is accepted too');
+});
+
+test('the size of a backup does not tell how many periods it holds', async () => {
+  const periods = (n) => Array.from({ length: n }, (_, i) => ({ start: addDays('2022-01-03', 28 * i), end: addDays('2022-01-07', 28 * i) }));
+  const few = await exportBackup({ ...DATA, periods: periods(1) }, PASS);
+  const many = await exportBackup({ ...DATA, periods: periods(60) }, PASS);
+  assert.equal(few.bytes.length, many.bytes.length);
+  assert.deepEqual(await importBackup(many.bytes, PASS), { ...DATA, periods: periods(60) });
+});
+
+test('padding counts UTF-8 bytes and goes to the next multiple of 4096', async () => {
+  // {"x":"…"} is 8 bytes around the text; "é" is one character and two bytes.
+  for (const [text, size] of [['', 4096], ['a'.repeat(4088), 4096], ['a'.repeat(4089), 8192], ['é'.repeat(2044), 4096], ['é'.repeat(2045), 8192]]) {
+    const { bytes } = await exportBackup({ x: text }, PASS);
+    const plaintext = await open(KIND.BACKUP, fromBase64Url(Buffer.from(bytes).toString().split(':')[1]), PASS);
+    assert.equal(plaintext.length, size);
+    assert.deepEqual(await importBackup(bytes, PASS), { x: text });
+  }
 });
 
 test('wrong passphrase, share link and unreadable content are refused', async () => {
