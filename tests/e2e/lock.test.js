@@ -240,22 +240,24 @@ test('the back gesture returns to the home screen, and the address never changes
     assert.equal(page.url(), app.url);
   }));
 
+/** A stand-in for the shared view, drawn after `ms`. */
+const withView = (ms) => (source) => source.replace(/export async function openSharedView[\s\S]*$/, `
+  export async function openSharedView(root) {
+    if (!window.location.hash.startsWith('#s=')) return false;
+    await new Promise((r) => setTimeout(r, ${ms}));
+    root.replaceChildren(Object.assign(document.createElement('h1'), { textContent: 'shared' }));
+    return true;
+  }`);
+
 test('a share link that arrives during start-up is not covered by another screen', async () => {
-  // A stand-in for the shared view, and a slow storage.
-  const withView = (source) => source.replace(/export async function openSharedView[\s\S]*$/, `
-    export async function openSharedView(root) {
-      if (!window.location.hash.startsWith('#s=')) return false;
-      await new Promise((r) => setTimeout(r, 100));
-      root.replaceChildren(Object.assign(document.createElement('h1'), { textContent: 'shared' }));
-      return true;
-    }`);
+  // With a slow storage.
   const slow = (source) => source.replace('async function exists() {', `async function exists() {
     window.asked = true;
     await new Promise((r) => setTimeout(r, 400));`);
   await using(openApp({ now: at('2027-01-01'), serviceWorkers: 'block' }), async (app) => {
     const { page } = app;
     page.setDefaultTimeout(10000);
-    await patchModule(app, 'ui/share-actions.js', withView);
+    await patchModule(app, 'ui/share-actions.js', withView(100));
     await patchModule(app, 'store/vault.js', slow);
     for (const delay of [0, 330]) { // the link arrives early, or just before the end
       await page.goto('about:blank');
@@ -267,3 +269,17 @@ test('a share link that arrives during start-up is not covered by another screen
     }
   });
 });
+
+test('a share link that arrives just after the right PIN is not covered by the home screen', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await patchModule(app, 'ui/share-actions.js', withView(10));
+    await page.reload();
+    await heading(page, 'Entrez votre code');
+    await page.evaluate((pin) => {
+      for (const digit of pin) document.querySelector(`[aria-label="Chiffre ${digit}"]`).click();
+      window.location.hash = '#s=x';
+    }, PIN);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('#app').innerText(), 'shared');
+  }));

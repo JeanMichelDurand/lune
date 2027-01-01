@@ -33,9 +33,13 @@ export function showWelcome(app) {
 }
 
 function showPinChoice(app, data, onCreated) {
+  // While the vault is being created it is too late to cancel: it would exist all the same.
+  let busy = false;
+  const cancel = h('button', { type: 'button', class: 'link', onclick: () => { if (!busy) showWelcome(app); } }, fr.pin.cancel);
   const pad = pinPad({
     onPin: (pin) => step(pin),
-    footer: [h('button', { type: 'button', class: 'link', onclick: () => showWelcome(app) }, fr.pin.cancel)],
+    onBusy: (value) => { busy = value; cancel.setAttribute('aria-disabled', String(value)); },
+    footer: [cancel],
   });
   const step = choosePin(pad, async (pin) => {
     if (!pad.element.isConnected) return; // cancelled during the last digit
@@ -43,8 +47,8 @@ function showPinChoice(app, data, onCreated) {
       await vault.create(pin, data);
     } catch (err) {
       if (!pad.element.isConnected) return;
-      toast(err.message === 'conflict' ? fr.errors.conflict : fr.errors.storage);
       await app.start(); // another window may have finished the first launch
+      toast(err.message === 'conflict' ? fr.errors.conflict : fr.errors.storage);
       return;
     }
     if (pad.element.isConnected) onCreated();

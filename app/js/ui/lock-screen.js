@@ -15,6 +15,7 @@ export function showLock(app) {
   const pad = pinPad({
     footer: [h('button', { type: 'button', class: 'link', onclick: () => showForgotten(app) }, t.forgot)],
     async onPin(pin) {
+      if (!pad.element.isConnected) return; // a share link took the screen meanwhile
       try {
         app.enter(await unlockWithPin(pin));
       } catch (err) {
