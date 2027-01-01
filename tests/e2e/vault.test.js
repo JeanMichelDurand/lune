@@ -306,6 +306,72 @@ test('calls in quick succession', () => withApp(async ({ page }) => {
   });
 }));
 
+test('a save requested after changePin and before the lock is kept', () => withApp(async ({ page }) => {
+  await call(page, 'create', PIN, A);
+  const result = await page.evaluate(async ([pin, other, a, b, c]) => {
+    const vault = await import('./js/store/vault.js');
+    const code = (p) => p.then(() => 'ok', (e) => e.message);
+    const first = [code(vault.save(b)), code(vault.changePin(pin, other)), code(vault.save(c))];
+    vault.lock();
+    const out = { first: await Promise.all(first), unlocked: vault.isUnlocked() };
+    out.stored = await vault.unlock(other);
+    // The same with a second unlock and a reload in between, which change nothing.
+    const second = [vault.unlock(other), vault.load(), vault.save(b), vault.changePin(other, pin), vault.save(a)].map(code);
+    vault.lock();
+    out.second = await Promise.all(second);
+    out.final = await vault.unlock(pin);
+    return out;
+  }, [PIN, OTHER_PIN, A, B, C]);
+  assert.deepEqual(result, {
+    first: ['ok', 'ok', 'ok'], unlocked: false, stored: C,
+    second: ['locked', 'locked', 'ok', 'ok', 'ok'], final: A,
+  });
+}));
+
+test('keys are not extractable and never exported', () => withApp(async ({ page }) => {
+  // Records every key WebCrypto returns to the app or receives from it.
+  await page.evaluate(() => {
+    window.log = [];
+    const describe = (x) => ({ extractable: x.extractable, usages: [...x.usages].sort().join() });
+    for (const name of ['importKey', 'generateKey', 'deriveKey', 'unwrapKey', 'wrapKey', 'exportKey', 'deriveBits', 'encrypt', 'decrypt']) {
+      const original = SubtleCrypto.prototype[name];
+      SubtleCrypto.prototype[name] = async function (...args) {
+        const used = args.filter((x) => x instanceof CryptoKey).map(describe);
+        const result = await original.apply(this, args);
+        window.log.push({ name, used, made: result instanceof CryptoKey ? describe(result) : null });
+        return result;
+      };
+    }
+  });
+  const during = async (...args) => {
+    await page.evaluate(() => { window.log.length = 0; });
+    const result = await call(page, ...args);
+    assert.equal(result?.error, undefined);
+    const log = await page.evaluate(() => window.log);
+    for (const { name, used, made } of log) {
+      assert.ok(!['exportKey', 'deriveBits'].includes(name), `${name} is never called`);
+      if (['importKey', 'deriveKey'].includes(name)) assert.equal(made.extractable, false, name);
+      // The data is only ever encrypted or decrypted with a key that cannot leave WebCrypto.
+      if (['encrypt', 'decrypt'].includes(name)) assert.equal(used[0].extractable, false, name);
+    }
+    const unwrapped = log.filter((e) => e.name === 'unwrapKey').map((e) => e.made.extractable);
+    return { names: log.map((e) => e.name), unwrapped };
+  };
+  const derive = ['importKey', 'deriveKey'];
+  assert.deepEqual(await during('create', PIN, A), {
+    names: ['generateKey', ...derive, 'wrapKey', ...derive, 'unwrapKey', 'encrypt'], unwrapped: [false],
+  });
+  assert.deepEqual(await during('save', B), { names: ['encrypt'], unwrapped: [] });
+  await call(page, 'lock');
+  assert.deepEqual(await during('unlock', PIN), { names: [...derive, 'unwrapKey', 'decrypt'], unwrapped: [false] });
+  assert.deepEqual(await during('load'), { names: ['decrypt'], unwrapped: [] });
+  // Only changePin needs an extractable copy, to wrap it again. The session does not keep it.
+  assert.deepEqual(await during('changePin', PIN, OTHER_PIN), {
+    names: [...derive, 'unwrapKey', ...derive, 'wrapKey'], unwrapped: [true],
+  });
+  assert.deepEqual(await during('save', C), { names: ['encrypt'], unwrapped: [] });
+}));
+
 test('a damaged record is reported, never returned', () => withApp(async ({ page }) => {
   const reset = async () => {
     await call(page, 'wipe');
@@ -329,13 +395,20 @@ test('a damaged record is reported, never returned', () => withApp(async ({ page
     assert.deepEqual(await call(page, 'unlock', PIN), { error: 'bad-pin' }, edit);
   }
   // A record of the wrong shape.
-  for (const edit of ['slot.iterations:=1', 'slot.iterations:=600000000', 'slot.type:="autre"', 'data.iv:delete', 'slot:delete', 'v:=2']) {
+  for (const edit of ['slot.iterations:=1', 'slot.iterations:=600000000', 'slot.type:="autre"', 'data.iv:delete', 'slot:delete']) {
     await reset();
     await raw(page, edit);
     assert.deepEqual(await call(page, 'unlock', PIN), { error: 'corrupt' }, edit);
     assert.deepEqual(await call(page, 'changePin', PIN, OTHER_PIN), { error: 'corrupt' }, edit);
   }
   assert.equal((await raw(page)).attempts, null);
+  // A later version is not damage. It is not counted as an attempt, and nothing is erased.
+  await reset();
+  const { vault: later } = await raw(page, 'v:=2');
+  assert.deepEqual(await call(page, 'unlock', PIN), { error: 'unsupported-version' });
+  assert.deepEqual(await call(page, 'changePin', PIN, OTHER_PIN), { error: 'unsupported-version' });
+  assert.deepEqual(await call(page, 'create', PIN, B), { error: 'conflict' });
+  assert.deepEqual(await raw(page), { keys: ['vault'], vault: later, attempts: null });
   // While unlocked: the vault locks itself, and the next unlock gives the reason.
   await call(page, 'wipe');
   await call(page, 'create', PIN, A);
