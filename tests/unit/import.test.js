@@ -8,10 +8,10 @@ import { readImportFile } from '../../app/js/import/index.js';
 import { emptyData, mergePeriods, upsertPeriod, validateData } from '../../app/js/core/model.js';
 import { addDays } from '../../app/js/core/dates.js';
 import { fr } from '../../app/js/fr.js';
+import { INFO_ZIP, INFO_ZIP_PASSWORD as PASSWORD, INFO_ZIP_SPANS } from '../fixtures/clue.js';
 
 const TODAY = '2026-04-20';
 const NAME = 'measurements.json';
-const PASSWORD = 'lune-test-1';
 const MB = 1024 * 1024;
 
 const utf8 = (s) => new TextEncoder().encode(s);
@@ -29,19 +29,7 @@ const code = (promise, expected) => assert.rejects(promise, (e) => {
 const read = (bytes, password) => readImportFile(bytes, { password, today: TODAY });
 const periodsOf = async (x) => (await read(json(x))).periods;
 
-// Made with the Info-ZIP tool: zip -X -e -P lune-test-1 a.zip export/other.json export/measurements.json
-// Three periods of 5 days from 2026-01-05, every 28 days, each followed by one day of spotting.
-const INFO_ZIP = new Uint8Array(Buffer.from(`
-UEsDBAoACQAAAI9SdFwpu0wNDgAAAAIAAAARAAAAZXhwb3J0L290aGVyLmpzb25qnren1ddKjKJQSuKIIVBLBwgpu0wNDgAAAAIA
-AABQSwMEFAAJAAgAj1J0XFKbr6i0AAAAFgUAABgAAABleHBvcnQvbWVhc3VyZW1lbnRzLmpzb27qMhRkU643v3Ne5BaryGxIPbjj
-oynor3+XbFSy5EG00rGn+XP8l930+sx+eJgh5ndOCWmprHiRguq0NDna6lhhoBy8tRz9oZbivzbSDYgzZCZpZR3nBgvXE6RboCwa
-FnbVAzmmd2ifkiID6B3mnV+Z7psPZwkcQ7ktMZLPkqGTd7J37/P2y81Kri+xyjoySZxRPrNv7n32UVkNPSWlGnF6qa09E6cYr7rJ
-bFZL3FXtmXXxkedQSwcIUpuvqLQAAAAWBQAAUEsBAh4DCgAJAAAAj1J0XCm7TA0OAAAAAgAAABEAAAAAAAAAAQAAAKSBAAAAAGV4
-cG9ydC9vdGhlci5qc29uUEsBAh4DFAAJAAgAj1J0XFKbr6i0AAAAFgUAABgAAAAAAAAAAQAAAKSBTQAAAGV4cG9ydC9tZWFzdXJl
-bWVudHMuanNvblBLBQYAAAAAAgACAIUAAABHAQAAAAA=`, 'base64'));
-const INFO_ZIP_PERIODS = [
-  period('2026-01-05', '2026-01-09'), period('2026-02-02', '2026-02-06'), period('2026-03-02', '2026-03-06'),
-];
+const INFO_ZIP_PERIODS = INFO_ZIP_SPANS.map(([start, lastDay]) => period(start, lastDay));
 
 // ---------- A small ZIP writer, for tests only ----------
 

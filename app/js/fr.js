@@ -270,6 +270,7 @@ export const fr = {
     choose: 'Choisir le fichier',
     passwordTitle: 'Mot de passe du fichier',
     passwordText: "C'est le mot de passe donné par Clue lors de la demande. Lune ne le conserve pas.",
+    showPassword: 'Afficher le mot de passe',
     open: 'Ouvrir',
     found: (n) => (n === 1 ? '1 période de règles trouvée' : `${n} périodes de règles trouvées`),
     span: (a, b) => `du ${dayMonth(a, true)} au ${dayMonth(b, true)}`,
@@ -279,6 +280,7 @@ export const fr = {
     onlyDates: 'Seules les dates de vos règles sont reprises.',
     confirm: 'Importer',
     cancel: 'Annuler',
+    close: 'Fermer',
     done: 'Historique importé.',
     errors: {
       'bad-password': 'Le mot de passe ne correspond pas.',
