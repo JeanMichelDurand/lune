@@ -14,11 +14,11 @@ function requireDate(s) {
 }
 
 function copy(data) {
-  const { lastAction, lastBackupOn, lastShareOn } = data.meta;
+  const { lastAction, ...rest } = data.meta;
   return {
     schema: 1,
     periods: data.periods.map(({ start, end }) => ({ start, end })),
-    meta: { lastAction: lastAction && { ...lastAction }, lastBackupOn, lastShareOn },
+    meta: { lastAction: lastAction && { ...lastAction }, ...rest },
   };
 }
 
@@ -36,8 +36,18 @@ function forgetAction(data, start) {
   if (data.meta.lastAction?.periodStart === start) data.meta.lastAction = null;
 }
 
+/** To be called by every function that changes `periods`: the last backup no longer holds them. */
+function changed(before, out) {
+  if (JSON.stringify(before.periods) !== JSON.stringify(out.periods)) out.meta.changedSinceBackup = true;
+  return out;
+}
+
 export function emptyData() {
-  return { schema: 1, periods: [], meta: { lastAction: null, lastBackupOn: null, lastShareOn: null } };
+  return {
+    schema: 1,
+    periods: [],
+    meta: { lastAction: null, lastBackupOn: null, lastShareOn: null, changedSinceBackup: false, backupPromptDismissed: false },
+  };
 }
 
 /** The action if it can still be undone safely: it must match the state of its period. */
@@ -77,12 +87,21 @@ export function validateData(x, today) {
       lastAction: usableAction(meta.lastAction, periods, isStorable),
       lastBackupOn: usable(meta.lastBackupOn),
       lastShareOn: usable(meta.lastShareOn),
+      changedSinceBackup: typeof meta.changedSinceBackup === 'boolean' ? meta.changedSinceBackup : periods.length > 0,
+      backupPromptDismissed: meta.backupPromptDismissed === true,
     },
   };
 }
 
 const isInProgress = (period, today) =>
   period !== undefined && period.end === null && diffDays(period.start, today) <= MAX_SPAN;
+
+/** After a one-tap action: it can be undone, and the prompt to back up may show again. */
+function declared(before, out, action) {
+  out.meta.lastAction = action;
+  out.meta.backupPromptDismissed = false;
+  return changed(before, out);
+}
 
 /** One tap: a new period starts today. */
 export function startPeriod(data, today) {
@@ -93,8 +112,7 @@ export function startPeriod(data, today) {
   const period = { start: today, end: null };
   if (last && !canFollow(last, period)) fail('overlap');
   out.periods.push(period);
-  out.meta.lastAction = { kind: 'start', periodStart: today, on: today };
-  return out;
+  return declared(data, out, { kind: 'start', periodStart: today, on: today });
 }
 
 /** One tap: the period in progress ends today. */
@@ -105,8 +123,7 @@ export function endPeriod(data, today) {
   if (!isInProgress(last, today)) fail('no-open-period');
   if (compare(today, last.start) < 0) fail('end-before-start'); // started "tomorrow", after travelling west
   last.end = today;
-  out.meta.lastAction = { kind: 'end', periodStart: last.start, on: today };
-  return out;
+  return declared(data, out, { kind: 'end', periodStart: last.start, on: today });
 }
 
 /**
@@ -136,7 +153,7 @@ export function upsertPeriod(data, { start, end }, today, originalStart = null) 
   out.periods.sort(byStart);
   if (!areSeparate(out.periods)) fail('overlap');
   if (original) forgetAction(out, originalStart);
-  return out;
+  return changed(data, out);
 }
 
 export function removePeriod(data, start) {
@@ -145,7 +162,7 @@ export function removePeriod(data, start) {
   if (i < 0) fail('not-found');
   out.periods.splice(i, 1);
   forgetAction(out, start);
-  return out;
+  return changed(data, out);
 }
 
 /** Undoes the last one-tap action. There is a single level: a second call throws. */
@@ -157,7 +174,7 @@ export function undoLastAction(data) {
   if (action.kind === 'start') out.periods.splice(i, 1);
   else out.periods[i].end = null;
   out.meta.lastAction = null;
-  return out;
+  return changed(data, out);
 }
 
 /** An imported period that could be stored as it is. The import module only produces such periods. */
@@ -214,7 +231,7 @@ export function mergePeriods(data, imported, today) {
     added += 1;
   }
   out.periods.sort(byStart);
-  return { data: out, added, completed, skipped };
+  return { data: changed(data, out), added, completed, skipped };
 }
 
 function mark(data, key, today) {
@@ -224,5 +241,18 @@ function mark(data, key, today) {
   return out;
 }
 
-export const markBackup = (data, today) => mark(data, 'lastBackupOn', today);
+/** To be called once the file has left the app (shared or downloaded). */
+export function markBackup(data, today) {
+  const out = mark(data, 'lastBackupOn', today);
+  out.meta.changedSinceBackup = false;
+  out.meta.backupPromptDismissed = false;
+  return out;
+}
 export const markShare = (data, today) => mark(data, 'lastShareOn', today);
+
+/** Hides the prompt "Sauvegarder maintenant" until the next start or end. */
+export function dismissBackupPrompt(data) {
+  const out = copy(data);
+  out.meta.backupPromptDismissed = true;
+  return out;
+}

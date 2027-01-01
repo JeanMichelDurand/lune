@@ -64,6 +64,7 @@ export const WEEKDAY_NAMES = WEEKDAYS;
 export const fr = {
   appName: 'Lune',
   busy: 'Un instant…',
+  version: (number) => `Version ${number}`,
 
   nav: { today: "Aujourd'hui", calendar: 'Calendrier', history: 'Historique' },
 
@@ -101,6 +102,8 @@ export const fr = {
     startRecorded: (when) => `Début enregistré\u00a0: ${when}`,
     endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
+    backupNow: 'Sauvegarder maintenant',
+    backupLater: 'Plus tard',
     undone: 'Enregistrement annulé.',
     emptyTitle: 'Bienvenue',
     emptyText: 'Touchez le bouton le jour où vos règles commencent. Le reste se calcule tout seul.',
@@ -197,14 +200,26 @@ export const fr = {
     backupNudge:
       "Android peut effacer les données d'une application web. Pensez à exporter une sauvegarde.",
     backupPassTitle: 'Phrase secrète de la sauvegarde',
+    backupPassText:
+      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Gardez-la ailleurs que sur celui-ci.",
+    backupReady: 'La sauvegarde est prête.',
+    backupReadyText:
+      'Envoyez-la vers un espace de stockage en ligne ou un autre appareil\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',
+    sendBackup: 'Envoyer la sauvegarde',
+    saveBackup: 'Enregistrer sur ce téléphone',
+    backupSent: "Sauvegarde transmise à l'application choisie. Vérifiez qu'elle s'y trouve bien.",
+    backupSaved: 'Sauvegarde enregistrée dans les téléchargements. Pensez à en garder une copie ailleurs.',
+    backupUndated: "Sauvegarde faite, mais sa date n'a pas pu être notée.",
+    backupSendFailed: "L'envoi n'a pas abouti. Enregistrez la sauvegarde sur ce téléphone, puis copiez-la ailleurs.",
     restorePassTitle: 'Phrase secrète de cette sauvegarde',
     restoreConfirm:
       'Restaurer remplace toutes les données de ce téléphone par celles du fichier. Continuer\u00a0?',
     restoreDone: 'Sauvegarde restaurée.',
-    exportDoneUndated: "Sauvegarde exportée, mais sa date n'a pas pu être notée.",
-    exportDone: 'Sauvegarde exportée.',
     badFile: "Ce fichier n'est pas une sauvegarde Lune.",
+    damagedFile: 'Ce fichier est endommagé ou incomplet. Essayez une autre copie de la sauvegarde.',
+    badDates: 'Cette sauvegarde contient des dates impossibles. Vérifiez la date du téléphone, puis réessayez.',
     badPassphrase: 'La phrase secrète ne correspond pas.',
+    badPassphraseOrFile: 'La phrase secrète ne correspond pas, ou le fichier est endommagé.',
     calendarTitle: "Rappel dans l'agenda",
     calendarText: "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre.",
     addToCalendar: "Ajouter à l'agenda",
@@ -255,7 +270,7 @@ export const fr = {
     text: 'Un suivi de cycle simple et privé.',
     privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
     begin: 'Commencer',
-    restore: "J'ai une sauvegarde",
+    restore: 'Restaurer une sauvegarde',
     pastTitle: 'Vos dernières règles',
     pastText:
       'Indiquez le premier jour de vos dernières règles. Si vous vous souvenez des précédentes, ajoutez-les\u00a0: la prévision sera plus juste.',

@@ -83,7 +83,7 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
   gap: 18px;
   padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 16px calc(24px + env(safe-area-inset-left));
 }
-.home, .pin, .welcome, .plain { gap: 20px; }
+.home, .pin, .welcome, .plain { --gap: 20px; gap: var(--gap); }
 .share, .pin, .welcome, .plain, .first { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .share, .first { gap: 16px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
@@ -165,16 +165,18 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 /* The ring shrinks on short screens, so that the main button stays in view. */
 .ring {
   --around: 466px;
+  --widest: 280px;
+  --prompt: 0px;
   position: relative; align-self: center; flex-shrink: 0; container-type: inline-size;
-  width: clamp(170px, calc(100vh - var(--around)), 280px);
-  width: clamp(170px, calc(100dvh - var(--around)), 280px);
+  width: calc(clamp(170px, calc(100vh - var(--around)), var(--widest)) - var(--prompt));
+  width: calc(clamp(170px, calc(100dvh - var(--around)), var(--widest)) - var(--prompt));
   aspect-ratio: 1;
 }
 .has-banner .ring { --around: 542px; }
-.in-progress .ring { --around: 431px; max-width: 260px; }
+.in-progress .ring { --around: 431px; --widest: 260px; }
 .in-progress.has-banner .ring { --around: 507px; }
 @media (max-height: 700px) {
-  .home { gap: 12px; padding-top: calc(16px + env(safe-area-inset-top)); }
+  .home { --gap: 12px; padding-top: calc(16px + env(safe-area-inset-top)); }
   .home .card { padding: 14px 20px; }
 }
 .ring svg { display: block; width: 100%; height: 100%; }
@@ -198,6 +200,11 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 .dot-fertile { background: var(--fertile); }
 .dot-today { border: 2px solid var(--ink); background: var(--surface); }
 .actions { display: flex; flex-direction: column; gap: 4px; }
+
+/* One light line between the undo banner and the ring, whose gaps it takes over. The ring gives
+   up exactly the height added, so that nothing below moves when the line is dismissed. */
+.backup-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; margin: calc(-1 * var(--gap)) 0; }
+.has-prompt .ring { --prompt: calc(44px - var(--gap)); }
 
 /* ---------- Calendrier ---------- */
 .month-card { padding: 14px 10px 12px; }
@@ -241,6 +248,8 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 /* ---------- Partager et sauvegarder ---------- */
 .tool { display: flex; flex-direction: column; gap: 10px; }
 .tool h2 { font-size: 1.0625rem; }
+
+.version { text-align: center; }
 
 /* ---------- Sheets and fields ---------- */
 .sheet {

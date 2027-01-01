@@ -10,9 +10,10 @@ const lengthOf = (text) => [...text.normalize('NFKC').trim()].length;
 /**
  * `use(passphrase)` does the work and returns the result, which the sheet resolves with.
  * When it throws Error('bad-passphrase') the sheet stays open and says so; any other error
- * closes the sheet and is rethrown. Resolves with null when the user gives up.
+ * closes the sheet and is rethrown. `wrong` replaces the usual text in that case: a damaged
+ * file cannot be told from a wrong passphrase. Resolves with null when the user gives up.
  */
-export async function askPassphrase({ title, text, choose, use }) {
+export async function askPassphrase({ title, text, choose, use, wrong = fr.share.badPassphrase }) {
   const t = fr.passphrase;
   let failure = null;
   const result = await openSheet(title, (close) => {
@@ -56,7 +57,7 @@ export async function askPassphrase({ title, text, choose, use }) {
         }
         ok.disabled = false;
         ok.textContent = t.ok;
-        refuse(fr.share.badPassphrase, first.input);
+        refuse(wrong, first.input);
       }
     }
 
