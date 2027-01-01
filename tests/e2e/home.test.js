@@ -39,7 +39,7 @@ test('mockup 2: a start declared on 12 January, seen on the 13th, then undone', 
 
     await reopen(app, '2027-01-13');
     await see(app, 'Mercredi 13 janvier', 'Début enregistré\u00a0: hier, 12 janvier', 'Jour\n2\ndes règles',
-      'Fin prévue', 'dans 3 jours', "vers le samedi 16 janvier, d'après vos 5 derniers cycles", 'Corriger la date de début');
+      'Fin prévue', 'dans 3 jours', "vers le samedi 16 janvier, d'après vos 5 derniers cycles", 'Corriger les dates');
     await page.getByRole('img', { name: 'Cycle de 28 jours, jour 2' }).waitFor();
 
     await button(page, 'Annuler').tap();
@@ -157,6 +157,24 @@ test('a period in progress longer than usual, then forgotten', () =>
     await button(page, 'Mes règles ont commencé').waitFor();
   }));
 
+test('a forgotten end is added later through "Corriger les dates"', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await button(page, 'Mes règles ont commencé').tap();
+    await button(page, 'Mes règles sont terminées').waitFor();
+    await reopen(app, '2027-01-19');
+    await see(app, 'Jour\n8\ndes règles');
+    await button(page, 'Corriger les dates').tap();
+    const sheet = page.getByRole('dialog', { name: 'Modifier ces règles' });
+    await sheet.getByLabel('Ces règles sont encore en cours').setChecked(false);
+    await sheet.getByLabel('Dernier jour', { exact: true }).fill('2027-01-16');
+    await button(sheet, 'Enregistrer').tap();
+    await sheet.waitFor({ state: 'detached' });
+    await see(app, 'Jour\n8\ndu cycle', 'Mes règles ont commencé');
+    await button(page, 'Historique').tap();
+    await see(app, '12 janvier 2027\nCycle en cours · règles de 5 jours');
+  }));
+
 test('"another day" opens the sheet and records a start in the past', () =>
   using(launched('2027-01-13', MOCKUP_HISTORY), async (app) => {
     const { page } = app;
@@ -168,7 +186,7 @@ test('"another day" opens the sheet and records a start in the past', () =>
     await sheet.waitFor({ state: 'detached' });
     await see(app, 'Jour\n3\ndes règles', 'Dates enregistrées.');
 
-    await button(page, 'Corriger la date de début').tap();
+    await button(page, 'Corriger les dates').tap();
     const edit = page.getByRole('dialog', { name: 'Modifier ces règles' });
     await edit.getByLabel('Premier jour').fill('2027-01-12');
     await button(edit, 'Enregistrer').tap();

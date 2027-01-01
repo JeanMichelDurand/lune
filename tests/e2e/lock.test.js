@@ -145,6 +145,7 @@ test('forgotten PIN: erase after confirmation, back to the first launch', () =>
     await button(page, 'Code oublié\u00a0?').tap();
     await button(page, 'Effacer les données de ce téléphone').tap();
     const sheet = page.getByRole('dialog');
+    await sheet.getByText('Toutes vos dates seront effacées de ce téléphone. Sans sauvegarde, elles seront perdues. Continuer\u00a0?').waitFor();
     await button(sheet, 'Annuler').tap();
     await sheet.waitFor({ state: 'detached' });
     await button(page, 'Annuler').tap();

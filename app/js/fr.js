@@ -98,7 +98,7 @@ export const fr = {
     start: 'Mes règles ont commencé',
     end: 'Mes règles sont terminées',
     otherDay: 'Elles ont commencé un autre jour\u00a0?',
-    fixStart: 'Corriger la date de début',
+    fixDates: 'Corriger les dates',
     startRecorded: (when) => `Début enregistré\u00a0: ${when}`,
     endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
@@ -118,6 +118,7 @@ export const fr = {
     legendOvulation: 'Ovulation estimée',
     legendToday: "Aujourd'hui",
     nextPeriod: 'Prochaines règles',
+    margin: (n) => `à ${days(n)} près`,
     fertile: 'Période fertile',
     ovulation: 'Ovulation estimée',
     notice:
@@ -201,10 +202,13 @@ export const fr = {
       "Android peut effacer les données d'une application web. Pensez à exporter une sauvegarde.",
     backupPassTitle: 'Phrase secrète de la sauvegarde',
     backupPassText:
-      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Gardez-la ailleurs que sur celui-ci.",
+      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Gardez-la ailleurs que sur celui-ci. Choisissez-en une différente de celle du partage.",
     backupReady: 'La sauvegarde est prête.',
     backupReadyText:
-      'Envoyez-la vers un espace de stockage en ligne ou un autre appareil\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',
+      'Envoyez-la par exemple vers Google Drive, ou à vous-même par e-mail\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',
+    backupAddress:
+      'Sur un nouveau téléphone, ouvrez Lune à cette adresse, puis touchez «\u00a0Restaurer une sauvegarde\u00a0»\u00a0:',
+    backupAddressNote: 'Notez-la avec votre phrase secrète.',
     sendBackup: 'Envoyer la sauvegarde',
     saveBackup: 'Enregistrer sur ce téléphone',
     backupSent: "Sauvegarde transmise à l'application choisie. Vérifiez qu'elle s'y trouve bien.",
@@ -262,7 +266,8 @@ export const fr = {
     forgotText:
       'Le code ne peut pas être retrouvé. Vous pouvez effacer les données de ce téléphone, puis restaurer une sauvegarde.',
     wipe: 'Effacer les données de ce téléphone',
-    wipeConfirm: 'Effacer définitivement toutes les données de ce téléphone\u00a0?',
+    wipeConfirm:
+      'Toutes vos dates seront effacées de ce téléphone. Sans sauvegarde, elles seront perdues. Continuer\u00a0?',
   },
 
   welcome: {
@@ -330,6 +335,7 @@ export const fr = {
     notice: 'Ces dates sont des estimations. Pour les mettre à jour, demandez-lui un nouveau lien.',
     contraception: 'Elles ne conviennent pas comme moyen de contraception.',
     wrongClock: 'La date de ce téléphone semble incorrecte. Vérifiez-la, puis rouvrez le lien.',
+    reopen: 'Pour revoir cette page, rouvrez le lien reçu.',
     close: 'Fermer cette vue',
   },
 

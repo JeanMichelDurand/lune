@@ -168,6 +168,7 @@ function passphraseScreen({ submit, leave }) {
     h('label', { class: 'check', for: reveal.id }, reveal, fr.passphrase.show),
     error,
     button,
+    h('p', { class: 'hint' }, t.reopen),
     leaveButton(leave));
 }
 
@@ -185,6 +186,7 @@ function sharedScreen(snapshot, day, leave) {
     content(),
     h('div', { class: 'partner-foot' },
       h('p', { class: 'soft' }, `${t.notice} ${t.contraception}`),
+      h('p', { class: 'hint' }, t.reopen),
       leaveButton(leave)));
 
   function content() {

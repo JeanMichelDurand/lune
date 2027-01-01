@@ -18,7 +18,7 @@ test('mockup 3: January 2027, then the months around it', () =>
     // 1 January 2027 is a Friday: fifth column.
     assert.equal(await page.locator('.day-today').evaluate((n) => n.closest('td').cellIndex), 4);
     const text = await bodyText(page);
-    for (const t of ['12 au 16 janvier', '21 au 27 janvier', '26 janvier', 'Ovulation estimée', 'Règles prévues',
+    for (const t of ['12 au 16 janvier\nà 2 jours près', '21 au 27 janvier', '26 janvier', 'Ovulation estimée', 'Règles prévues',
       'Elles ne conviennent pas comme moyen de contraception.']) assert.ok(text.includes(t), t);
 
     await button(page, 'Mois précédent').tap();
@@ -30,6 +30,13 @@ test('mockup 3: January 2027, then the months around it', () =>
     await heading(page, 'Février 2027');
     assert.deepEqual(await daysOf(page, 'predicted'), [9, 10, 11, 12, 13]);
     assert.deepEqual(app.consoleErrors, []);
+  }));
+
+test('summary: once the expected date has come, the words of the home screen', () =>
+  using(launched('2027-01-13', MOCKUP_HISTORY), async ({ page }) => {
+    await button(page, 'Calendrier').tap();
+    const next = page.locator('.facts div').first();
+    assert.match(await next.innerText(), /^Prochaines règles\s+prévues ces jours-ci\s+vers le mardi 12 janvier, à 2 jours près$/);
   }));
 
 test('late: no fertile day; stale: no prediction at all', () =>

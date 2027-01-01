@@ -118,11 +118,11 @@ export function firstPeriodsScreen(ctx) {
   return h('main', { class: 'screen first' },
     h('h1', { tabindex: '-1' }, t.pastTitle),
     h('p', { class: 'soft' }, t.pastText),
+    importEntry(ctx, () => ctx.go('home'), { before: beforeImport }),
     list,
     h('button', {
       type: 'button', class: 'btn btn-outline', onclick: () => addForm().element.querySelector('input').focus(),
     }, icon('plus', 20, 2.2), t.pastAdd),
-    importEntry(ctx, () => ctx.go('home'), { before: beforeImport }),
     h('button', { type: 'button', class: 'btn btn-primary', onclick: finish }, t.pastDone),
     h('button', { type: 'button', class: 'btn btn-quiet', onclick: skip }, t.pastSkip));
 }

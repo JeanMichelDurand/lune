@@ -14,6 +14,7 @@ const SNAPSHOT = {
 };
 const NAMES_IT = /règle|cycle|fertil|ovul|conjoint|partag/i;
 const LEAVE = 'Fermer cette vue';
+const REOPEN = 'Pour revoir cette page, rouvrez le lien reçu.';
 
 /** A link built outside the browser, so that each test chooses its dates. */
 const linkFor = (base, changes = {}) => {
@@ -23,6 +24,7 @@ const linkFor = (base, changes = {}) => {
 
 async function unlockView(page, passphrase = PASSPHRASE) {
   await heading(page, 'Vue partagée');
+  await page.getByText(REOPEN).waitFor();
   await page.getByLabel('Phrase secrète', { exact: true }).fill(passphrase);
   await button(page, 'Ouvrir').tap();
 }
@@ -172,6 +174,7 @@ test('the partner sees mockup 6; the fragment is never sent and nothing is store
       assert.match(text, /Prochaines règles\s+vers le 12 janvier/);
       assert.match(text, /Période fertile suivante\s+21 au 27 janvier/);
       assert.match(text, /Ces dates sont des estimations\./);
+      assert.ok(text.includes(REOPEN));
       assert.match(text, /Elles ne conviennent pas comme moyen de contraception\./);
       assert.equal(await page.getByRole('button').count(), 1, 'nothing to edit');
       assert.equal(await page.getByRole('img', { name: 'Cycle de 28 jours, jour 18' }).count(), 1);

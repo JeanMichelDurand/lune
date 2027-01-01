@@ -171,6 +171,26 @@ test('a damaged file or a wrong phone date is explained, and nothing is created'
     await button(page, FIRST).waitFor();
   }));
 
+test('a message about a wrong file covers no button, and goes when another file is chosen', () =>
+  using(openAppAt('2026-07-02'), async ({ page }) => {
+    const good = asFile(await readFile(new URL('../fixtures/backup-v1.txt', import.meta.url)));
+    for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      await page.setViewportSize(size);
+      await choose(page, FIRST, asFile(Buffer.from('not a backup')));
+      const message = page.locator('.toast span');
+      await message.waitFor();
+      const { y, height } = await message.boundingBox();
+      for (const name of ['Commencer', FIRST]) {
+        const box = await button(page, name).boundingBox();
+        assert.ok(y + height <= box.y || y >= box.y + box.height, `${name} at ${size.height}`);
+      }
+      await choose(page, FIRST, good);
+      await page.getByRole('dialog').waitFor();
+      assert.equal(await message.count(), 0);
+      await button(page.getByRole('dialog'), 'Annuler').tap();
+    }
+  }));
+
 test('sharing the backup: recorded only once it has left, neutral outside the app', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
     const { page } = app;
@@ -179,9 +199,14 @@ test('sharing the backup: recorded only once it has left, neutral outside the ap
     await button(page, 'Exporter').tap();
     await page.getByText(/^Elle vous sera demandée pour restaurer vos données sur un autre téléphone\./).waitFor();
     await page.getByText(/^Une phrase secrète oubliée ne peut pas être retrouvée/).waitFor();
+    await page.getByText(/Choisissez-en une différente de celle du partage\.$/).waitFor();
     let ready;
     await app.assertNoRequestDuring(async () => {
       ready = await choosePassphrase(page);
+      const sheet = await ready.innerText();
+      const address = 'Sur un nouveau téléphone, ouvrez Lune à cette adresse, puis touchez «\u00a0Restaurer une sauvegarde\u00a0»\u00a0:';
+      assert.ok(sheet.includes(address) && sheet.includes('Notez-la avec votre phrase secrète.'), sheet);
+      assert.equal(await ready.locator('.address-text').innerText(), app.url);
       await refuseWith(page, 'AbortError');
       await button(ready, 'Envoyer la sauvegarde').tap();
       await page.waitForFunction(() => window.shared.length === 1);
