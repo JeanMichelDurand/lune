@@ -191,6 +191,9 @@ test('period length', () => {
   assert.deepEqual(p(4, 4, 6), r(5, 4, 6, 3)); // 6 = 1.5 x 4 stays; 14 / 3 = 4.67
   assert.deepEqual(p(5, 5, 3), r(4, 3, 5, 3)); // 3 = 0.6 x 5 stays; 13 / 3 = 4.33
   assert.deepEqual(p(5, 5, 2), r(5, 5, 5, 2)); // 2 < 3
+  assert.deepEqual(p(2, 8), r(5, 2, 8, 2)); // two values: nothing dropped
+  assert.deepEqual(p(6, 6, 3), r(6, 6, 6, 2)); // 3 < 3.6
+  assert.deepEqual(p(14, 14), r(14, 14, 14, 2)); // the longest period allowed
   assert.deepEqual(p(9, 9, 9, 4, null, 4, 4, 4, 4, 4), r(4, 4, 4, 6)); // window of 6 known ends
   assert.deepEqual(p(null, 7, null), { periodLength: 5, periodIsDefault: true, periodMin: null, periodMax: null, periodsUsed: 1 });
 });

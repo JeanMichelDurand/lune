@@ -40,12 +40,22 @@ export function emptyData() {
   return { schema: 1, periods: [], meta: { lastAction: null, lastBackupOn: null, lastShareOn: null } };
 }
 
+/** The action if it can still be undone safely: it must match the state of its period. */
+function usableAction(action, periods, isStorable) {
+  if (!isObject(action)) return null;
+  const { kind, periodStart, on } = action;
+  const period = periods.find((p) => p.start === periodStart);
+  const matches = period && kind === (period.end === null ? 'start' : 'end');
+  return matches && isStorable(on) ? { kind, periodStart, on } : null;
+}
+
 /** A normalised copy (sorted periods, known keys only), or throws 'invalid-data'. */
 export function validateData(x, today) {
   requireDate(today);
   const bad = () => fail('invalid-data');
   // A stored date may be "tomorrow" after travelling west.
-  const stored = (s) => (isDate(s) && diffDays(today, s) <= 1 ? s : bad());
+  const isStorable = (s) => isDate(s) && diffDays(today, s) <= 1;
+  const stored = (s) => (isStorable(s) ? s : bad());
 
   if (!isObject(x) || x.schema !== 1 || !Array.isArray(x.periods)) bad();
   const periods = Array.from(x.periods, (p) => {
@@ -57,22 +67,17 @@ export function validateData(x, today) {
   }).sort(byStart);
   if (!areSeparate(periods)) bad();
 
-  const meta = x.meta ?? {};
-  if (!isObject(meta)) bad();
-  const optional = (s) => (s === null || s === undefined ? null : stored(s));
-  let lastAction = null;
-  if (meta.lastAction !== null && meta.lastAction !== undefined) {
-    const { kind, periodStart, on } = isObject(meta.lastAction) ? meta.lastAction : bad();
-    if (kind !== 'start' && kind !== 'end') bad();
-    lastAction = { kind, periodStart: stored(periodStart), on: stored(on) };
-    // An action that no longer matches its period cannot be undone safely: drop it.
-    const period = periods.find((p) => p.start === periodStart);
-    if (!period || (period.end === null) !== (kind === 'start')) lastAction = null;
-  }
+  // Meta is secondary: an unusable field becomes null and never blocks the history.
+  const meta = isObject(x.meta) ? x.meta : {};
+  const usable = (s) => (isStorable(s) ? s : null);
   return {
     schema: 1,
     periods,
-    meta: { lastAction, lastBackupOn: optional(meta.lastBackupOn), lastShareOn: optional(meta.lastShareOn) },
+    meta: {
+      lastAction: usableAction(meta.lastAction, periods, isStorable),
+      lastBackupOn: usable(meta.lastBackupOn),
+      lastShareOn: usable(meta.lastShareOn),
+    },
   };
 }
 
@@ -104,9 +109,16 @@ export function endPeriod(data, today) {
   return out;
 }
 
-/** Adds a period, or corrects the one that starts on `originalStart`. */
-export function upsertPeriod(data, { start, end = null }, today, originalStart = null) {
+/**
+ * Adds a period, or corrects the one that starts on `originalStart`. A correction must give
+ * `end` explicitly (a date or null), so that a known end is never erased by accident.
+ */
+export function upsertPeriod(data, { start, end }, today, originalStart = null) {
   requireDate(today);
+  if (end === undefined) {
+    if (originalStart !== null) fail('invalid-date');
+    end = null;
+  }
   const out = copy(data);
   let original = null;
   if (originalStart !== null) {
