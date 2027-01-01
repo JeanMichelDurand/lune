@@ -1,0 +1,75 @@
+/* Lune. Design tokens come from docs/mockups (see docs/contracts/ARCHITECTURE.md). */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('../fonts/space-grotesk-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  --bg: #F6F4F8;
+  --ink: #2B1B3D;
+  --ink-soft: #5B4B6B;
+  --surface: #FFFFFF;
+  --line: #E6DFEC;
+  --period: #B3245A;
+  --period-soft: #FBE9F0;
+  --period-soft-ink: #8E1B47;
+  --fertile: #2A9D8F;
+  --fertile-soft: #D5EFEB;
+  --fertile-soft-ink: #0B4F4A;
+  --ovulation: #0F766E;
+  --banner-btn: #43305A;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 700; }
+
+button { font: inherit; color: inherit; }
+
+.placeholder {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.placeholder h1 { font-size: 32px; color: var(--ink); }

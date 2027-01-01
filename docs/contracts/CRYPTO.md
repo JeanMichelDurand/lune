@@ -1,0 +1,117 @@
+# Encryption contract (P2, P4)
+
+Only the browser's WebCrypto (`crypto.subtle`, `crypto.getRandomValues`) is used. No
+cryptographic code is written by hand or imported.
+
+## What is protected, and against what (be honest in the interface and the docs)
+
+| Secret | Protects | Honest limit |
+|---|---|---|
+| PIN (6 digits) | the data at rest on the phone, against someone who picks up the phone or reads the browser storage casually | A 6-digit PIN has one million values. Someone who copies the storage off the phone can try them all offline in hours to days, whatever the key derivation. The PIN is a lock on the door, not a safe. |
+| Passphrase (at least 12 characters) | the backup file and the share link, which leave the phone and may be stored by a messaging or cloud service | Strength is the passphrase's strength. The interface suggests three or four unrelated words. |
+
+A forgotten PIN or passphrase cannot be recovered; the interface says so where each is chosen.
+
+## Primitives and parameters
+
+- Key derivation: PBKDF2-HMAC-SHA-256, 16-byte random salt, **600 000 iterations**,
+  output used as an AES-256-GCM key. (PBKDF2 is the only password KDF in WebCrypto; a
+  memory-hard KDF would require third-party code, which the project excludes.)
+- Encryption: AES-256-GCM, 12-byte random IV from `crypto.getRandomValues`, **a fresh IV
+  for every encryption**, 128-bit tag, additional authenticated data as specified below.
+- Keys are imported or derived as **non-extractable** `CryptoKey` objects wherever WebCrypto
+  allows it. PIN and passphrase strings are never stored, logged or put in an error.
+- Secrets are normalised before derivation: passphrase → Unicode NFKC, trimmed of leading
+  and trailing white space, then UTF-8. PIN → its ASCII digits.
+- Decoders reject an iteration count below 100 000 or above 2 000 000, and any input that
+  does not match the layout exactly (`bad-format`). A failed authentication is reported as
+  `bad-passphrase` / `bad-pin` without any further detail.
+
+## 1. Envelope (backup file and share link) — `store/envelope.js`
+
+Binary layout, big-endian:
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 4 | magic, ASCII `LUNE` |
+| 4 | 1 | format version, `1` |
+| 5 | 1 | kind: `1` backup, `2` share |
+| 6 | 4 | PBKDF2 iterations (uint32) |
+| 10 | 16 | salt |
+| 26 | 12 | IV |
+| 38 | … | AES-GCM ciphertext followed by the 16-byte tag |
+
+The additional authenticated data is bytes 0 to 37 (the whole header). `open(kind, …)`
+rejects an envelope whose kind differs from the one asked for, so a share link can never
+be restored as a backup and the reverse.
+
+- **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). File name
+  `lune-AAAA-MM-JJ.lune` (date of export), MIME type `application/octet-stream`.
+- **Share**: plaintext = UTF-8 JSON of the `Snapshot` below.
+
+## 2. Share link (P4)
+
+`<base URL of the app>#s=<base64url(envelope), no padding>`
+
+- The snapshot travels only in the fragment. Nothing about the user is in the path or the
+  query. Browsers do not send the fragment to the server.
+- The snapshot is deliberately minimal: it holds what the read-only screen needs and
+  **not the history**.
+
+```json
+{ "v": 1, "sharedOn": "2026-12-28", "lastStart": "2026-12-15", "lastEnd": "2026-12-19",
+  "cycleLength": 28, "periodLength": 5, "margin": 2 }
+```
+  (`lastEnd` is `null` when unknown or in progress.) The partner view rebuilds the ring, the
+  next period and the next fertile window from these numbers with the same rules as
+  PREDICTION.md sections 4 to 6, using the partner's current date.
+- On opening a link: read the fragment, then remove it from the address bar with
+  `history.replaceState`, ask for the passphrase, decrypt, show the read-only screen.
+- Partner mode never reads or writes the vault and stores nothing: no snapshot, no
+  passphrase, no key is persisted on the partner's device. To see it again the partner
+  reopens the link from the message and types the passphrase.
+- The passphrase for sharing is typed by the user each time a link is created (it is not
+  stored). It may differ from the backup passphrase.
+
+## 3. Vault (data at rest) — `store/vault.js`
+
+Storage: IndexedDB database `lune`, object store `kv`, single record under key `vault`:
+
+```
+{ v: 1,
+  slot: { type: 'pin', iterations: 600000, salt: Uint8Array(16),
+          iv: Uint8Array(12), wrapped: Uint8Array },      // the data key, encrypted
+  data: { iv: Uint8Array(12), ct: Uint8Array } }          // the Data JSON, encrypted
+```
+
+- **Data key (DEK)**: random AES-256-GCM key generated at vault creation. It encrypts the
+  `Data` JSON with AAD `lune/vault/v1/data`. Each `save` uses a fresh IV and replaces the
+  record in one IndexedDB transaction.
+- **Key slot**: how the DEK is protected. Version 1 has one slot type, `pin`: a key
+  derived from the PIN (parameters above) encrypts the raw DEK with AES-GCM, AAD
+  `lune/vault/v1/slot`. A wrong PIN fails the authentication → `bad-pin`.
+  The slot is the only place where the PIN matters: removing the PIN later means adding
+  another slot type (for example a non-extractable device key) without touching the data
+  format or any other module. Keep that boundary.
+- After `unlock`, the DEK lives in memory only, as a non-extractable `CryptoKey`.
+  `lock()` drops it. The app locks on every cold start and when it has been in the
+  background for more than 5 minutes.
+- `changePin` re-wraps the DEK; the data record is not re-encrypted.
+- Wrong PIN attempts: the vault keeps a failure counter (unencrypted, in the same store)
+  and refuses attempts during a delay that grows with consecutive failures
+  (none for the first 4, then 30 s, doubling up to 15 min). This slows someone typing on
+  the phone; it does not claim to stop an offline attack.
+- PIN format: exactly 6 digits.
+- Nothing else is stored anywhere: no `localStorage`, no cookies. The service worker cache
+  holds only the app's static files.
+
+## 4. What reviewers must verify
+
+- Salt and IV are random and fresh; no IV reuse under one key; AAD as specified.
+- Authentication failures and malformed inputs are handled without leaking the secret or
+  the plaintext (messages, logs, thrown errors, timing of obvious early exits aside).
+- No secret, key or plaintext in `console.*`, in the URL path or query, in `localStorage`,
+  in the Cache API, or in an unencrypted IndexedDB field.
+- Tampering with any byte of an envelope or of a vault record is detected.
+- A vector test: an envelope produced by the app can be decrypted by an independent
+  implementation (Node's `crypto`) from the layout above, and the reverse.

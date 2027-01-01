@@ -1,0 +1,182 @@
+# Architecture contract
+
+Every builder and reviewer reads this file first, then the contract for their part:
+`DATA.md`, `PREDICTION.md`, `CRYPTO.md`, `WORDING.md`. `docs/PLAN.md` is the accepted plan;
+`docs/mockups/` is the visual reference. If a contract is wrong or incomplete, tell the
+manager; do not silently diverge from it.
+
+## Stack
+
+- Plain HTML, CSS and JavaScript (ES modules). **No framework, no bundler, no build step.**
+  The folder `app/` is the deployed site, byte for byte.
+- **No runtime dependency at all.** Nothing from npm, a CDN or any other origin is loaded by
+  the app. Cryptography uses the browser's WebCrypto (`crypto.subtle`) only.
+- Development dependencies: Node 22 (built-in test runner `node:test`) and Playwright
+  (Chromium) for browser tests. Nothing else without the manager's agreement.
+- Fonts are self-hosted in `app/fonts/` (Inter and Space Grotesk, variable, latin subset,
+  SIL Open Font License). The Google Fonts link in the mockups must never appear in `app/`.
+- Target: Chrome on Android, viewport 390 x 844. Interface in French only.
+
+## Repository layout
+
+```
+app/                      the site (deployed as is)
+  index.html              single page; strict CSP in a <meta> tag
+  css/app.css             all styles (design tokens at the top)
+  fonts/  icons/
+  js/main.js              entry point: routing between screens, lock state
+  js/fr.js                every French string shown to the user (see WORDING.md)
+  js/core/dates.js        civil-date helpers (P0, done)
+  js/core/model.js        data validation and mutations        (P1)
+  js/core/predict.js      prediction engine                    (P1)
+  js/store/envelope.js    passphrase-encrypted container       (P2)
+  js/store/vault.js       encrypted storage at rest, PIN lock  (P2)
+  js/store/backup.js      export / restore                     (P2)
+  js/ui/*.js              screens                              (P3)
+  js/share/*.js           share link and partner view          (P4)
+  js/ics.js               calendar event                       (P5)
+  sw.js, manifest.webmanifest                                  (P5)
+tests/unit/*.test.js      node:test, pure logic, no browser
+tests/e2e/*.test.js       node:test driving Playwright at 390 x 844
+scripts/                  serve.mjs (static server), check-static.mjs (privacy lint)
+docs/contracts/           these files
+```
+
+## One command
+
+`npm run check` runs everything: the static privacy lint, the unit tests and the browser
+tests. It must pass before a branch is reported as done and before anything is merged.
+In the cloud sessions Playwright is already installed: **do not run `npm install` or
+`playwright install`**; tests obtain it with `createRequire` (see `tests/e2e/helpers.js`).
+
+## Hard rules (the static lint enforces most of them)
+
+1. **No network.** No `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
+   `navigator.sendBeacon`, no remote URL in `app/`. The only `fetch` allowed is inside
+   `app/sw.js`, for same-origin app files. Every browser test runs with a recorder that
+   fails the test on any request to another origin.
+2. **CSP.** `index.html` keeps exactly the policy that is in the skeleton. Consequences:
+   no inline `<script>`, no inline `style="..."` attribute in HTML, no `eval`. Styles go in
+   `app.css`; dynamic values (ring arcs, marker position) are set from JavaScript through
+   the CSSOM or SVG attributes, which the policy allows.
+3. **No plaintext at rest.** Cycle data is written only through `store/vault.js`. Never put
+   cycle data, a PIN, a passphrase or a key in `localStorage`, `sessionStorage`, cookies,
+   the URL path or query, the Cache API, `console.*` or an error message.
+4. **Nothing personal in the repository.** Fixtures are invented. No real cycle data, no
+   names of real people, no email address, in files or in commit messages.
+5. **DOM safety.** Build DOM with `createElement`/`textContent`. No `innerHTML` with
+   anything that is not a constant.
+6. **Lock is separable.** Only `store/vault.js` knows how the data key is protected (see
+   CRYPTO.md, "key slot"). Screens never handle the PIN except to pass it to the vault.
+7. Dates are civil dates as strings `YYYY-MM-DD`, handled only through `core/dates.js`.
+   Never use `new Date(string)` or time zones for cycle arithmetic.
+
+## Module interfaces
+
+Pure logic modules (`core/*`) must run both in the browser and under `node --test`:
+no DOM, no `window`, no storage.
+
+### `core/dates.js` (P0, exists)
+`isDate(s)`, `addDays(s, n)`, `diffDays(a, b)` (= b − a in days), `today()`,
+`parts(s)` → `{y, m, d, weekday}` (weekday 0 = Monday … 6 = Sunday), `compare(a, b)`.
+
+### `core/model.js` (P1) — see DATA.md
+```
+emptyData()                          → Data
+validateData(x)                      → Data (normalised copy) or throws Error('invalid-data')
+startPeriod(data, date)              → Data   // new period {start: date, end: null}
+endPeriod(data, date)                → Data   // sets end of the open period
+upsertPeriod(data, {start, end}, originalStart?) → Data   // add or correct a period
+removePeriod(data, start)            → Data
+undoLastAction(data)                 → Data
+```
+All functions are pure: they return a new object and never mutate their argument.
+They throw `Error` with a code in `.message` from this list when the change is impossible:
+`invalid-date`, `future-date`, `overlap`, `end-before-start`, `period-too-long`,
+`no-open-period`, `already-open`, `not-found`, `nothing-to-undo`.
+
+### `core/predict.js` (P1) — see PREDICTION.md
+`computeCycle(periods, today)` → `Cycle` (shape in PREDICTION.md). Pure, deterministic.
+
+### `store/envelope.js` (P2) — see CRYPTO.md
+```
+seal(kind, plaintextBytes, passphrase)  → Promise<Uint8Array>
+open(kind, bytes, passphrase)           → Promise<Uint8Array>   // throws Error('bad-passphrase' | 'bad-format')
+toBase64Url(bytes) / fromBase64Url(str)
+KIND = { BACKUP: 1, SHARE: 2 }
+```
+
+### `store/vault.js` (P2) — see CRYPTO.md
+```
+exists()                 → Promise<boolean>     // a vault is present on this device
+create(pin, data)        → Promise<void>        // first launch; leaves the vault unlocked
+unlock(pin)              → Promise<Data>        // throws Error('bad-pin')
+isUnlocked()             → boolean
+lock()                   → void                 // forgets the key held in memory
+load()                   → Promise<Data>        // throws Error('locked')
+save(data)               → Promise<void>        // throws Error('locked')
+changePin(oldPin, newPin)→ Promise<void>
+wipe()                   → Promise<void>        // deletes everything on this device
+requestPersistence()     → Promise<boolean>     // navigator.storage.persist()
+```
+
+### `store/backup.js` (P2)
+```
+exportBackup(data, passphrase)   → Promise<{ filename, bytes }>
+importBackup(bytes, passphrase)  → Promise<unknown>   // parsed JSON; the caller runs validateData
+```
+
+### Share (P4) and calendar (P5)
+```
+share/link.js   buildShareLink(cycle, today, passphrase, baseUrl) → Promise<string>
+                readShareFragment(hash) → Uint8Array | null
+                openShare(bytes, passphrase) → Promise<Snapshot>
+ics.js          buildIcs(cycle, today) → string
+```
+
+## Screens and routing
+
+One HTML page. Screens are switched in JavaScript; the URL never carries state except the
+share fragment `#s=...` (CRYPTO.md). Screens: first launch, PIN lock, Aujourd'hui (home,
+two states), Calendrier, Historique (with the edit sheet), Partager et sauvegarder,
+Vue du conjoint. The bottom navigation has three tabs as in the mockups.
+
+## Design tokens (from the mockups; defined in `app/css/app.css`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#F6F4F8` | page background |
+| `--ink` | `#2B1B3D` | text, dark banner |
+| `--ink-soft` | `#5B4B6B` | secondary text |
+| `--surface` | `#FFFFFF` | cards, nav |
+| `--line` | `#E6DFEC` | separators, ring track, info banner |
+| `--period` | `#B3245A` | main button, period arc, active tab |
+| `--period-soft` | `#FBE9F0` / text `#8E1B47` | predicted period days |
+| `--fertile` | `#2A9D8F` | fertile arc |
+| `--fertile-soft` | `#D5EFEB` / text `#0B4F4A` | fertile days |
+| `--ovulation` | `#0F766E` | ovulation day |
+| `--banner-btn` | `#43305A` | button inside dark banner |
+
+Headings and large numbers: Space Grotesk 700. Body: Inter 400/500/600. Touch targets are
+at least 44 px. Cards have a 20 px radius; the main button is 68 px high with a 34 px radius.
+
+### The cycle ring (mockups 1, 2, 6)
+SVG 280 x 280, circle radius 116, stroke 20, starting at the top and going clockwise.
+With `C = 2π·116` and a cycle of `N` days (`N = cycleLength`):
+- period arc: from day 1, length `periodLength / N · C`;
+- fertile arc: from `fertileStart` to `fertileEnd` of the current cycle;
+- small white dot: centre of the ovulation day;
+- today marker: centre of today's cycle day, at angle `(cycleDay − 0.5) / N · 360°`.
+  If `cycleDay > N` (late), the marker stays at the end of the ring.
+
+## Deviations from the mockups decided in P0
+
+- Dates are written "1er janvier" (correct French) where the mockup shows "1 janvier".
+- Screens that have no mockup (first launch, PIN, edit sheet, passphrase prompts) reuse
+  the same cards, buttons and tokens. Their wording is in `fr.js`.
+
+## Branches and done
+
+Builders push to `work/P<n>-<topic>` only, never to `main`. A part is done when the brief
+is met, `npm run check` passes on the branch rebased on current `main`, and the builder has
+reported to the manager. The manager merges after an independent review.

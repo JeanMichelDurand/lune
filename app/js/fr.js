@@ -1,0 +1,266 @@
+// Every French string shown to the user. Rules: docs/contracts/WORDING.md.
+// Text that appears in the mockups is validated: keep it word for word.
+
+import { parts, diffDays } from './core/dates.js';
+
+const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const MONTHS = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const dayNum = (d) => (d === 1 ? '1er' : String(d));
+
+/** "12 janvier" — with the year when `withYear` is true. */
+export function dayMonth(date, withYear = false) {
+  const p = parts(date);
+  return `${dayNum(p.d)} ${MONTHS[p.m - 1]}${withYear ? ` ${p.y}` : ''}`;
+}
+
+/** "mardi 12 janvier" */
+export function longDate(date, withYear = false) {
+  return `${WEEKDAYS[parts(date).weekday]} ${dayMonth(date, withYear)}`;
+}
+
+/** "Vendredi 1er janvier" (screen title) */
+export function titleDate(date) {
+  return cap(longDate(date));
+}
+
+/** "Janvier 2027" (calendar title) */
+export function monthTitle(y, m) {
+  return `${cap(MONTHS[m - 1])} ${y}`;
+}
+
+/** "12 au 16 janvier", "28 janvier au 1er février" */
+export function dateRange(a, b) {
+  const pa = parts(a);
+  const pb = parts(b);
+  if (a === b) return dayMonth(a);
+  if (pa.y === pb.y && pa.m === pb.m) return `${dayNum(pa.d)} au ${dayMonth(b)}`;
+  return `${dayMonth(a)} au ${dayMonth(b)}`;
+}
+
+/** "1 jour", "2 jours" */
+export function days(n) {
+  return `${n} ${n === 1 ? 'jour' : 'jours'}`;
+}
+
+/** "aujourd'hui", "hier", "demain" or null when none applies. */
+export function relativeDay(date, today) {
+  const d = diffDays(today, date);
+  if (d === 0) return "aujourd'hui";
+  if (d === -1) return 'hier';
+  if (d === 1) return 'demain';
+  return null;
+}
+
+export const WEEKDAY_INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+export const fr = {
+  appName: 'Lune',
+
+  nav: { today: "Aujourd'hui", calendar: 'Calendrier', history: 'Historique' },
+
+  home: {
+    eyebrow: "Aujourd'hui",
+    shareLabel: 'Partager et sauvegarder',
+    ringLabel: (n, day) => `Cycle de ${days(n)}, jour ${day}`,
+    day: 'Jour',
+    ofCycle: 'du cycle',
+    ofPeriod: 'des règles',
+    legendPeriod: 'Règles',
+    legendFertile: 'Période fertile',
+    legendToday: "Aujourd'hui",
+    nextTitle: 'Prochaines règles',
+    inDays: (n) => `dans ${days(n)}`,
+    tomorrow: 'demain',
+    todayOrSoon: 'prévues ces jours-ci',
+    late: (n) => `en retard de ${days(n)}`,
+    around: (date, margin) => `vers le ${longDate(date)}, à ${days(margin)} près`,
+    expectedOn: (date) => `prévues vers le ${longDate(date)}`,
+    defaultsNote: 'Estimation sur un cycle de 28 jours, en attendant vos premiers cycles.',
+    endTitle: 'Fin prévue',
+    endToday: "aujourd'hui",
+    endPassed: 'ces jours-ci',
+    endAround: (date, n) =>
+      n > 0 ? `vers le ${longDate(date)}, d'après vos ${n} derniers cycles` : `vers le ${longDate(date)}`,
+    start: 'Mes règles ont commencé',
+    end: 'Mes règles sont terminées',
+    otherDay: 'Elles ont commencé un autre jour ?',
+    fixStart: 'Corriger la date de début',
+    startRecorded: (when) => `Début enregistré : ${when}`,
+    endRecorded: (when) => `Fin enregistrée : ${when}`,
+    undo: 'Annuler',
+    emptyTitle: 'Bienvenue',
+    emptyText: 'Touchez le bouton le jour où vos règles commencent. Le reste se calcule tout seul.',
+  },
+
+  calendar: {
+    prevMonth: 'Mois précédent',
+    nextMonth: 'Mois suivant',
+    legendRecorded: 'Règles',
+    legendPredicted: 'Règles prévues',
+    legendFertile: 'Période fertile',
+    legendOvulation: 'Ovulation estimée',
+    legendToday: "Aujourd'hui",
+    nextPeriod: 'Prochaines règles',
+    fertile: 'Période fertile',
+    ovulation: 'Ovulation estimée',
+    notice:
+      'Ces dates sont des estimations calculées à partir de vos cycles passés. Elles ne conviennent pas comme moyen de contraception.',
+  },
+
+  history: {
+    title: 'Historique',
+    avgCycle: 'Cycle moyen',
+    avgPeriod: 'Durée des règles',
+    range: (min, max) => (min === max ? `toujours ${days(min)}` : `de ${min} à ${days(max)}`),
+    defaultHint: 'valeur par défaut',
+    cycleOf: (n) => `Cycle de ${days(n)}`,
+    cycleCurrent: 'Cycle en cours',
+    periodOf: (n) => `règles de ${days(n)}`,
+    periodOngoing: 'règles en cours',
+    periodUnknown: 'fin non renseignée',
+    outlier: 'non pris en compte dans la moyenne',
+    edit: 'Modifier ce cycle',
+    add: 'Ajouter une date passée',
+    empty: 'Aucune date enregistrée pour le moment.',
+  },
+
+  edit: {
+    titleAdd: 'Ajouter des règles passées',
+    titleEdit: 'Modifier ces règles',
+    start: 'Premier jour',
+    end: 'Dernier jour',
+    endOptional: 'Dernier jour (facultatif)',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    remove: 'Supprimer ces règles',
+    removeConfirm: 'Supprimer définitivement ces règles ?',
+    errors: {
+      'invalid-date': "Cette date n'est pas valide.",
+      'future-date': 'Cette date est dans le futur.',
+      overlap: "Ces dates chevauchent d'autres règles déjà enregistrées.",
+      'end-before-start': 'Le dernier jour est avant le premier jour.',
+      'period-too-long': 'Des règles ne peuvent pas durer plus de 14 jours ici.',
+      'already-open': 'Des règles sont déjà en cours.',
+      'no-open-period': "Aucunes règles ne sont en cours.",
+      'not-found': 'Ces règles sont introuvables.',
+    },
+  },
+
+  share: {
+    title: 'Partager et sauvegarder',
+    back: 'Retour',
+    partnerTitle: 'Partager avec mon conjoint',
+    partnerText:
+      "Crée un lien chiffré à envoyer par votre messagerie. Il l'ouvre en lecture seule avec la phrase secrète convenue entre vous.",
+    createLink: 'Créer le lien de partage',
+    lastShare: (when) => `Dernier partage : ${when}`,
+    neverShared: 'Aucun partage pour le moment',
+    sharePassTitle: 'Phrase secrète du partage',
+    sharePassText:
+      'Choisissez-la ensemble, une fois, de vive voix. Elle ne circule jamais avec le lien.',
+    linkReady: 'Le lien est prêt.',
+    sendLink: 'Envoyer le lien',
+    copyLink: 'Copier le lien',
+    linkCopied: 'Lien copié.',
+    nothingToShare: "Enregistrez d'abord un début de règles.",
+    backupTitle: 'Sauvegarde',
+    backupText: 'Un fichier chiffré, protégé par votre phrase secrète, à garder où vous voulez.',
+    export: 'Exporter',
+    restore: 'Restaurer',
+    lastBackup: (when) => `Dernière sauvegarde : ${when}`,
+    neverBackedUp: 'Aucune sauvegarde pour le moment',
+    agoDays: (n) => (n === 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${days(n)}`),
+    backupNudge:
+      'Android peut effacer les données d’une application web. Pensez à exporter une sauvegarde.',
+    backupPassTitle: 'Phrase secrète de la sauvegarde',
+    restorePassTitle: 'Phrase secrète de cette sauvegarde',
+    restoreConfirm:
+      'Restaurer remplace toutes les données de ce téléphone par celles du fichier. Continuer ?',
+    restoreDone: 'Sauvegarde restaurée.',
+    exportDone: 'Sauvegarde exportée.',
+    badFile: "Ce fichier n'est pas une sauvegarde Lune.",
+    badPassphrase: 'La phrase secrète ne correspond pas.',
+    calendarTitle: "Rappel dans l'agenda",
+    calendarText: "Ajoute la date prévue à l'agenda du téléphone, sous un titre neutre.",
+    addToCalendar: "Ajouter à l'agenda",
+    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    changePin: 'Changer le code',
+    lockNow: 'Verrouiller',
+  },
+
+  passphrase: {
+    label: 'Phrase secrète',
+    confirm: 'Confirmer la phrase secrète',
+    hint: 'Au moins 12 caractères. Trois ou quatre mots sans rapport entre eux conviennent bien.',
+    tooShort: 'La phrase secrète doit compter au moins 12 caractères.',
+    mismatch: 'Les deux phrases ne sont pas identiques.',
+    unrecoverable:
+      'Une phrase secrète oubliée ne peut pas être retrouvée : sans elle, le fichier ou le lien reste illisible.',
+    ok: 'Valider',
+    cancel: 'Annuler',
+  },
+
+  pin: {
+    unlockTitle: 'Entrez votre code',
+    createTitle: 'Choisissez un code à 6 chiffres',
+    confirmTitle: 'Confirmez votre code',
+    createText: "Il vous sera demandé à chaque ouverture et protège vos données sur ce téléphone.",
+    unrecoverable:
+      'Un code oublié ne peut pas être retrouvé. Sans lui, seules vos sauvegardes permettent de récupérer vos données.',
+    wrong: 'Code incorrect.',
+    mismatch: 'Les deux codes ne sont pas identiques.',
+    wait: (seconds) => `Trop d'essais. Réessayez dans ${seconds} s.`,
+    oldTitle: 'Entrez votre code actuel',
+    changed: 'Code modifié.',
+    digit: (n) => `Chiffre ${n}`,
+    erase: 'Effacer',
+    forgot: 'Code oublié ?',
+    forgotText:
+      'Le code ne peut pas être retrouvé. Vous pouvez effacer les données de ce téléphone, puis restaurer une sauvegarde.',
+    wipe: 'Effacer les données de ce téléphone',
+    wipeConfirm: 'Effacer définitivement toutes les données de ce téléphone ?',
+  },
+
+  welcome: {
+    title: 'Lune',
+    text: 'Un suivi de cycle simple et privé.',
+    privacy: 'Vos données restent sur ce téléphone. Aucun compte, aucun serveur, aucune publicité.',
+    begin: 'Commencer',
+    restore: "J'ai une sauvegarde",
+    pastTitle: 'Vos dernières règles',
+    pastText:
+      'Indiquez le premier jour de vos dernières règles. Si vous vous souvenez des précédentes, ajoutez-les : la prévision sera plus juste.',
+    pastAdd: 'Ajouter des règles plus anciennes',
+    pastSkip: 'Plus tard',
+    pastDone: 'Terminer',
+    inProgressQuestion: 'Ces règles sont encore en cours',
+  },
+
+  partner: {
+    unlockTitle: 'Vue partagée',
+    unlockText: 'Entrez la phrase secrète convenue entre vous.',
+    open: 'Ouvrir',
+    badPassphrase: 'La phrase secrète ne correspond pas.',
+    badLink: "Ce lien est incomplet ou n'est pas un lien Lune.",
+    readOnly: 'Lecture seule.',
+    sharedOn: (date) => `Partagé le ${longDate(date)}.`,
+    nextPeriod: 'Prochaines règles',
+    around: (date) => `vers le ${dayMonth(date)}`,
+    inProgress: 'en cours',
+    nextFertile: 'Période fertile suivante',
+    notice: 'Ces dates sont des estimations. Pour les mettre à jour, demandez-lui un nouveau lien.',
+    contraception: 'Elles ne conviennent pas comme moyen de contraception.',
+  },
+
+  ics: { title: 'Rappel', filename: 'rappel.ics' },
+
+  errors: {
+    generic: "Quelque chose n'a pas fonctionné. Réessayez.",
+    storage: "Le stockage du téléphone n'est pas disponible.",
+  },
+};
