@@ -52,26 +52,33 @@ test('every screen fits, with real touch targets, down to 360 px wide and with l
     }
   }));
 
-test('the prompt to back up moves neither the undo nor the main button', () =>
-  using(launched('2027-01-12', MOCKUP_HISTORY), async ({ page }) => {
-    for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+  test(`the prompt to back up is in view and moves nothing, at ${size.width}x${size.height}`, () =>
+    using(launched('2027-01-12', MOCKUP_HISTORY), async ({ page }) => {
       await page.setViewportSize(size);
-      const start = button(page, 'Mes règles ont commencé');
-      if (await start.count()) await start.tap();
-      await button(page, 'Sauvegarder maintenant').waitFor();
-      const places = () => Promise.all(['Annuler', 'Mes règles sont terminées'].map((name) => button(page, name).boundingBox()));
-      const withPrompt = await places();
-      const nav = await page.locator('nav').boundingBox();
-      for (const box of withPrompt) assert.ok(box.y >= 0 && box.y + box.height <= nav.y, JSON.stringify(box));
-      assert.deepEqual(await problems(page), []);
-      await page.evaluate(() => document.querySelector('.backup-prompt').remove());
-      assert.deepEqual(await places(), withPrompt);
-      await page.reload();
-      await heading(page, 'Entrez votre code');
-      await typePin(page);
-      await page.locator('.home').waitFor();
-    }
-  }));
+      const boxes = async (...names) => Object.fromEntries(await Promise.all(
+        names.map(async (name) => [name, await button(page, name).boundingBox()])));
+      for (const [tapped, main] of [
+        ['Mes règles ont commencé', 'Mes règles sont terminées'], ['Mes règles sont terminées', 'Mes règles ont commencé'],
+      ]) {
+        await button(page, tapped).tap();
+        await button(page, main).waitFor();
+        const before = await boxes('Annuler', 'Sauvegarder maintenant', 'Plus tard', main);
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        const nav = await page.locator('nav').boundingBox();
+        for (const [name, { y, height }] of Object.entries(before)) {
+          assert.ok(y >= 0 && y + height <= nav.y, `${name} after "${tapped}": ${y} + ${height} <= ${nav.y}`);
+        }
+        assert.equal(before['Plus tard'].y, before['Sauvegarder maintenant'].y, 'one line');
+        assert.ok(before.Annuler.y + before.Annuler.height <= before['Plus tard'].y, 'the undo is not overlapped');
+        assert.deepEqual(await problems(page), []);
+        await button(page, 'Plus tard').tap();
+        await button(page, 'Plus tard').waitFor({ state: 'detached' });
+        assert.deepEqual(await boxes('Annuler', main), { Annuler: before.Annuler, [main]: before[main] });
+        await page.waitForTimeout(1100); // the main button ignores a double tap
+      }
+    }));
+}
 
 test('the tab labels are whole and apart with text at 200 %', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async ({ page }) => {
