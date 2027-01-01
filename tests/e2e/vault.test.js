@@ -19,7 +19,7 @@ const C = dataWith('2026-01-05', '2026-02-02', '2026-03-02');
 
 /** Opens the app without its interface, so that only the test drives the vault. */
 async function withApp(body) {
-  const app = await openApp({ now: new Date(T0) });
+  const app = await openApp({ now: new Date(T0), serviceWorkers: 'block' }); // main.js is replaced below
   try {
     await app.context.route('**/js/main.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
     await app.page.goto(app.url);

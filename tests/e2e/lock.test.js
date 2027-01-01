@@ -69,7 +69,7 @@ const WITHOUT_PIN = (source) => source
   .replace('async function unlock(pin) {', `async function unlock(pin = '${PIN}') {\n  if (window.failUnlock) throw new Error(window.failUnlock);`);
 
 test('a vault without a PIN opens at once and is never locked', () =>
-  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+  using(launched('2027-01-01', MOCKUP_HISTORY, { serviceWorkers: 'block' }), async (app) => {
     const { page } = app;
     await patchModule(app, 'store/vault.js', WITHOUT_PIN);
     await page.reload();
@@ -83,7 +83,7 @@ test('a vault without a PIN opens at once and is never locked', () =>
   }));
 
 test('start-up offers to erase only when the data is damaged', () =>
-  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+  using(launched('2027-01-01', MOCKUP_HISTORY, { serviceWorkers: 'block' }), async (app) => {
     const { page } = app;
     await patchModule(app, 'store/vault.js', WITHOUT_PIN);
     await page.addInitScript(() => { window.failUnlock = 'UnknownError'; });

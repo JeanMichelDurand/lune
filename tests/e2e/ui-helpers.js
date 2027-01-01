@@ -64,6 +64,7 @@ export async function openAppAt(date) {
 /**
  * Serves a changed copy of a source file, for states that the real modules cannot reach yet.
  * `change(source)` must change it, otherwise the test would prove nothing.
+ * The app must be open with `serviceWorkers: 'block'`: the offline cache would answer first.
  */
 export async function patchModule(app, file, change) {
   const source = await readFile(new URL(`../../app/js/${file}`, import.meta.url), 'utf8');
@@ -72,9 +73,9 @@ export async function patchModule(app, file, change) {
   await app.context.route(`**/js/${file}`, (route) => route.fulfill({ body, contentType: 'text/javascript' }));
 }
 
-/** Opens the app on `date` and goes through the first launch. */
-export async function launched(date, periods = []) {
-  const app = await openApp({ now: at(date) });
+/** Opens the app on `date` and goes through the first launch. `options` are those of openApp. */
+export async function launched(date, periods = [], options = {}) {
+  const app = await openApp({ now: at(date), ...options });
   app.page.setDefaultTimeout(10000); // a failure shows quickly
   try {
     await app.page.goto(app.url);
