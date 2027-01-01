@@ -58,14 +58,19 @@ export function relativeDay(date, today) {
 
 export const WEEKDAY_INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
+/** Full weekday names, Monday first, for screen readers. */
+export const WEEKDAY_NAMES = WEEKDAYS;
+
 export const fr = {
   appName: 'Lune',
+  busy: 'Un instant…',
 
   nav: { today: "Aujourd'hui", calendar: 'Calendrier', history: 'Historique' },
 
   home: {
     eyebrow: "Aujourd'hui",
     shareLabel: 'Partager et sauvegarder',
+    shareLabelNudge: 'Partager et sauvegarder, sauvegarde conseillée',
     ringLabel: (n, day) => `Cycle de ${days(n)}, jour ${day}`,
     day: 'Jour',
     ofCycle: 'du cycle',
@@ -96,6 +101,7 @@ export const fr = {
     startRecorded: (when) => `Début enregistré\u00a0: ${when}`,
     endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
+    undone: 'Enregistrement annulé.',
     emptyTitle: 'Bienvenue',
     emptyText: 'Touchez le bouton le jour où vos règles commencent. Le reste se calcule tout seul.',
   },
@@ -138,12 +144,16 @@ export const fr = {
     start: 'Premier jour',
     end: 'Dernier jour',
     endOptional: 'Dernier jour (facultatif)',
+    saved: 'Dates enregistrées.',
+    removed: 'Règles supprimées.',
     save: 'Enregistrer',
     cancel: 'Annuler',
     remove: 'Supprimer ces règles',
     removeConfirm: 'Supprimer définitivement ces règles\u00a0?',
     errors: {
       'invalid-date': "Cette date n'est pas valide.",
+      'start-needed': 'Indiquez le premier jour.',
+      'end-needed': 'Indiquez le dernier jour, ou cochez la case si ces règles sont encore en cours.',
       'future-date': 'Cette date est dans le futur.',
       overlap: "Ces dates chevauchent d'autres règles déjà enregistrées.",
       'end-before-start': 'Le dernier jour est avant le premier jour.',
@@ -204,6 +214,7 @@ export const fr = {
     mismatch: 'Les deux phrases ne sont pas identiques.',
     unrecoverable:
       'Une phrase secrète oubliée ne peut pas être retrouvée\u00a0: sans elle, le fichier ou le lien reste illisible.',
+    show: 'Afficher la phrase',
     ok: 'Valider',
     cancel: 'Annuler',
   },
@@ -223,6 +234,8 @@ export const fr = {
     changed: 'Code modifié.',
     digit: (n) => `Chiffre ${n}`,
     erase: 'Effacer',
+    cancel: 'Annuler',
+    progress: (n) => `${n} ${n < 2 ? 'chiffre saisi' : 'chiffres saisis'} sur 6`,
     forgot: 'Code oublié\u00a0?',
     forgotText:
       'Le code ne peut pas être retrouvé. Vous pouvez effacer les données de ce téléphone, puis restaurer une sauvegarde.',
@@ -295,6 +308,9 @@ export const fr = {
   errors: {
     generic: "Quelque chose n'a pas fonctionné. Réessayez.",
     corrupt: 'Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.',
+    unreadable: "Vos données n'ont pas pu être lues. Vérifiez la date du téléphone, puis réessayez. Rien n'a été modifié.",
+    retry: 'Réessayer',
+    corruptNext: 'Effacez d\'abord les données de ce téléphone, puis choisissez votre sauvegarde.',
     conflict: 'Vos données ont été modifiées dans une autre fenêtre. Elles viennent d\'être rechargées.',
     storage: "Le stockage du téléphone n'est pas disponible.",
   },
