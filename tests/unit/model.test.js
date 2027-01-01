@@ -3,11 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyData, validateData, startPeriod, endPeriod, upsertPeriod, removePeriod,
-  undoLastAction, mergePeriods, markBackup, markShare,
+  undoLastAction, mergePeriods, markBackup, markShare, dismissBackupPrompt,
 } from '../../app/js/core/model.js';
 import { addDays, diffDays } from '../../app/js/core/dates.js';
 import { computeCycle } from '../../app/js/core/predict.js';
 
+const META = Object.freeze({
+  lastAction: null, lastBackupOn: null, lastShareOn: null, changedSinceBackup: false, backupPromptDismissed: false,
+});
 function freeze(o) {
   for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v);
   return Object.freeze(o);
@@ -15,7 +18,7 @@ function freeze(o) {
 const p = (start, end = null) => ({ start, end });
 /** Frozen, so that any mutation throws. */
 const make = (periods, meta = {}) =>
-  freeze({ schema: 1, periods, meta: { lastAction: null, lastBackupOn: null, lastShareOn: null, ...meta } });
+  freeze({ schema: 1, periods, meta: { ...META, changedSinceBackup: periods.length > 0, ...meta } });
 const code = (fn, expected) => assert.throws(fn, (e) => e instanceof Error && e.message === expected, expected);
 
 const TODAY = '2026-03-10';
@@ -24,7 +27,7 @@ const BASE = make([p('2026-01-05', '2026-01-09'), p('2026-02-02', '2026-02-06')]
 // ---------- validateData ----------
 
 test('emptyData is valid and fresh each time', () => {
-  assert.deepEqual(emptyData(), { schema: 1, periods: [], meta: { lastAction: null, lastBackupOn: null, lastShareOn: null } });
+  assert.deepEqual(emptyData(), { schema: 1, periods: [], meta: META });
   assert.notEqual(emptyData().periods, emptyData().periods);
   assert.deepEqual(validateData(emptyData(), TODAY), emptyData());
 });
@@ -38,7 +41,7 @@ test('validateData returns a normalised copy', () => {
   assert.deepEqual(validateData(x, TODAY), {
     schema: 1,
     periods: [p('2026-01-05', '2026-01-09'), p('2026-02-02')],
-    meta: { lastAction: { kind: 'start', periodStart: '2026-02-02', on: '2026-02-02' }, lastBackupOn: '2026-02-03', lastShareOn: null },
+    meta: { lastAction: { kind: 'start', periodStart: '2026-02-02', on: '2026-02-02' }, lastBackupOn: '2026-02-03', lastShareOn: null, changedSinceBackup: true, backupPromptDismissed: false },
   });
   const copy = validateData(BASE, TODAY);
   assert.notEqual(copy.periods[0], BASE.periods[0]);
@@ -75,7 +78,7 @@ test('validateData rejects everything else', () => {
 
 test('validateData: an unusable meta field becomes null, the rest is kept', () => {
   const periods = [p('2026-01-05')];
-  const good = { lastAction: { kind: 'start', periodStart: '2026-01-05', on: '2026-01-05' }, lastBackupOn: '2026-02-10', lastShareOn: '2026-03-11' };
+  const good = { lastAction: { kind: 'start', periodStart: '2026-01-05', on: '2026-01-05' }, lastBackupOn: '2026-02-10', lastShareOn: '2026-03-11', changedSinceBackup: false, backupPromptDismissed: true };
   const metaOf = (meta) => {
     const d = validateData(freeze({ schema: 1, periods, meta }), TODAY);
     assert.deepEqual(d.periods, periods);
@@ -83,13 +86,13 @@ test('validateData: an unusable meta field becomes null, the rest is kept', () =
   };
   assert.deepEqual(metaOf({ ...good }), good);
   for (const bad of ['x', 3, {}, '2026-02-30', '2026-03-12', undefined]) {
-    for (const key of Object.keys(good)) assert.deepEqual(metaOf({ ...good, [key]: bad }), { ...good, [key]: null });
+    for (const key of ['lastAction', 'lastBackupOn', 'lastShareOn']) assert.deepEqual(metaOf({ ...good, [key]: bad }), { ...good, [key]: null });
   }
   for (const change of [{ kind: 'other' }, { kind: undefined }, { periodStart: '2026-01-06' }, { periodStart: null }, { on: undefined }, { on: '2026-03-12' }]) {
     assert.deepEqual(metaOf({ ...good, lastAction: { ...good.lastAction, ...change } }), { ...good, lastAction: null });
   }
   for (const meta of [undefined, null, 'x', []]) {
-    assert.deepEqual(validateData({ schema: 1, periods, meta }, TODAY).meta, emptyData().meta);
+    assert.deepEqual(validateData({ schema: 1, periods, meta }, TODAY).meta, { ...META, changedSinceBackup: true });
   }
 });
 
@@ -145,7 +148,7 @@ test('undo: start, end, then nothing left', () => {
   assert.deepEqual(undoLastAction(freeze(endPeriod(reopened, '2026-03-15'))), reopened);
 
   code(() => undoLastAction(emptyData()), 'nothing-to-undo');
-  assert.deepEqual(undoLastAction(freeze(startPeriod(emptyData(), TODAY))), emptyData());
+  assert.deepEqual(undoLastAction(freeze(startPeriod(emptyData(), TODAY))), make([], { changedSinceBackup: true }));
 });
 
 test('undo is lost when that period is edited, kept when another one is', () => {
@@ -211,7 +214,7 @@ test('removePeriod', () => {
 });
 
 test('markBackup and markShare', () => {
-  assert.deepEqual(markBackup(BASE, TODAY), { ...BASE, meta: { ...BASE.meta, lastBackupOn: TODAY } });
+  assert.deepEqual(markBackup(BASE, TODAY), { ...BASE, meta: { ...BASE.meta, lastBackupOn: TODAY, changedSinceBackup: false } });
   assert.deepEqual(markShare(BASE, TODAY), { ...BASE, meta: { ...BASE.meta, lastShareOn: TODAY } });
   code(() => markBackup(BASE, 'x'), 'invalid-date');
   code(() => markShare(BASE, null), 'invalid-date');
@@ -278,7 +281,7 @@ test('merge uses lastDay, not end, for the span of an imported period', () => {
 });
 
 test('merge keeps meta, except the action on a completed period', () => {
-  const meta = { lastAction: { kind: 'start', periodStart: '2026-03-02', on: '2026-03-02' }, lastBackupOn: '2026-02-10', lastShareOn: '2026-02-11' };
+  const meta = { lastAction: { kind: 'start', periodStart: '2026-03-02', on: '2026-03-02' }, lastBackupOn: '2026-02-10', lastShareOn: '2026-02-11', changedSinceBackup: true, backupPromptDismissed: false };
   const d = make([...BASE.periods, p('2026-03-02')], meta);
   assert.deepEqual(mergePeriods(d, [imp('2025-12-08', '2025-12-11')], TODAY).data.meta, meta);
   assert.deepEqual(mergePeriods(d, [imp('2026-03-02', '2026-03-05')], TODAY).data.meta, { ...meta, lastAction: null });
@@ -371,4 +374,45 @@ test('random sequences keep every invariant', () => {
   // The sequences really reach every case.
   assert.deepEqual([...seen.errors].sort(), [...CODES].sort());
   for (const k of ['added', 'completed', 'skipped']) assert.ok(seen[k] > 50, `${k}: ${seen[k]}`);
+});
+
+test('changedSinceBackup follows every change of the periods, and nothing else', () => {
+  const saved = markBackup(make([p('2026-01-05', '2026-01-09'), p('2026-02-02')]), '2026-02-03');
+  const flag = (data) => data.meta.changedSinceBackup;
+  assert.equal(flag(saved), false);
+  const started = startPeriod(saved, '2026-03-02');
+  const ended = endPeriod(saved, '2026-02-06');
+  for (const data of [
+    started, ended, undoLastAction(markBackup(started, '2026-03-02')), undoLastAction(markBackup(ended, '2026-02-06')),
+    upsertPeriod(saved, { start: '2025-12-08', end: null }, '2026-02-03'),
+    upsertPeriod(saved, { start: '2026-01-05', end: '2026-01-08' }, '2026-02-03', '2026-01-05'),
+    removePeriod(saved, '2026-01-05'),
+    mergePeriods(saved, [{ start: '2025-12-08', end: '2025-12-12', lastDay: '2025-12-12' }], '2026-02-03').data,
+  ]) assert.equal(flag(data), true);
+  for (const data of [
+    markShare(saved, '2026-02-03'), dismissBackupPrompt(saved),
+    upsertPeriod(saved, { start: '2026-01-05', end: '2026-01-09' }, '2026-02-03', '2026-01-05'),
+    mergePeriods(saved, [{ start: '2026-01-05', end: '2026-01-09', lastDay: '2026-01-09' }], '2026-02-03').data,
+  ]) assert.equal(flag(data), false);
+  assert.equal(flag(markShare(started, '2026-03-02')), true);
+});
+
+test('changedSinceBackup missing or unusable: true when there are periods', () => {
+  const periods = [{ start: '2026-01-05', end: null }];
+  for (const meta of [undefined, {}, { changedSinceBackup: 'no' }, { changedSinceBackup: null }]) {
+    assert.equal(validateData({ schema: 1, periods, meta }, '2026-02-03').meta.changedSinceBackup, true);
+    assert.equal(validateData({ schema: 1, periods: [], meta }, '2026-02-03').meta.changedSinceBackup, false);
+  }
+  assert.equal(validateData({ schema: 1, periods, meta: { changedSinceBackup: false } }, '2026-02-03').meta.changedSinceBackup, false);
+});
+
+test('the prompt to back up stays dismissed until the next start, end or backup', () => {
+  const started = startPeriod(emptyData(), '2026-02-02');
+  const dismissed = dismissBackupPrompt(started);
+  assert.equal(started.meta.backupPromptDismissed, false);
+  assert.equal(dismissed.meta.backupPromptDismissed, true);
+  assert.equal(validateData(dismissed, '2026-02-02').meta.backupPromptDismissed, true);
+  assert.equal(validateData({ ...dismissed, meta: { ...dismissed.meta, backupPromptDismissed: 1 } }, '2026-02-02').meta.backupPromptDismissed, false);
+  assert.equal(endPeriod(dismissed, '2026-02-05').meta.backupPromptDismissed, false);
+  assert.equal(markBackup(dismissed, '2026-02-02').meta.backupPromptDismissed, false);
 });

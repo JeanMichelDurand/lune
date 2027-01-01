@@ -124,9 +124,6 @@ export async function background(app, seconds) {
   await set('visible');
 }
 
-/** Waits until the page is served offline; fails after the default time limit otherwise. */
-export const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
-
 const APP = fileURLToPath(new URL('../../app/', import.meta.url));
 /** The files of the app that are kept offline: all of them but sw.js. */
 export const appFiles = () => readdirSync(APP, { recursive: true })

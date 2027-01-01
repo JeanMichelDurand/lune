@@ -10,8 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../../scripts/serve.mjs';
 import { updateSw } from '../../scripts/update-sw.mjs';
-import { openApp } from './helpers.js';
-import { MOCKUP_HISTORY, appFiles, at, button, createPin, enterPeriods, heading, installed, reopen, typePin, using } from './ui-helpers.js';
+import { installed, openApp } from './helpers.js';
+import { MOCKUP_HISTORY, appFiles, at, button, createPin, enterPeriods, heading, reopen, typePin, using } from './ui-helpers.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = path.resolve(import.meta.dirname, '..', '..', 'app');

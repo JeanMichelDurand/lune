@@ -2,10 +2,11 @@
 import { h, icon } from './dom.js';
 import { fr, titleDate, dayMonth, relativeDay } from '../fr.js';
 import { diffDays } from '../core/dates.js';
-import { startPeriod, endPeriod, undoLastAction } from '../core/model.js';
+import { startPeriod, endPeriod, undoLastAction, dismissBackupPrompt } from '../core/model.js';
 import { cycleRing, emptyRing, ringLegend } from './ring.js';
 import { openEditSheet } from './edit-sheet.js';
-import { backupAdvised } from './backup-advice.js';
+import { backupAdvised, backupPrompted } from './backup-advice.js';
+import { backUp } from './backup-export.js';
 import { announce } from './messages.js';
 
 /** "hier, 12 janvier", "aujourd'hui, 13 janvier", "9 janvier" */
@@ -84,6 +85,7 @@ export function homeScreen(ctx) {
   }
 
   const done = lastActionText(data, today);
+  const prompted = backupPrompted(data, today);
   const advised = backupAdvised(data, today);
   const mainButton = cycle.inProgress
     ? h('button', { type: 'button', class: 'btn-main btn-main-outline', onclick: () => declare(endPeriod) },
@@ -94,7 +96,7 @@ export function homeScreen(ctx) {
     ? h('button', { type: 'button', class: 'link', onclick: () => openEditSheet(ctx, cycle.last.start) }, t.fixStart)
     : h('button', { type: 'button', class: 'link', onclick: () => openEditSheet(ctx) }, t.otherDay);
 
-  return h('main', { class: `screen home${cycle.inProgress ? ' in-progress' : ''}${done ? ' has-banner' : ''}` },
+  return h('main', { class: `screen home${cycle.inProgress ? ' in-progress' : ''}${done ? ' has-banner' : ''}${prompted ? ' has-prompt' : ''}` },
     h('header', { class: 'top' },
       h('div', null,
         h('div', { class: 'eyebrow' }, t.eyebrow),
@@ -106,6 +108,9 @@ export function homeScreen(ctx) {
     done && h('div', { class: 'undo' },
       h('div', null, done),
       h('button', { type: 'button', onclick: undo }, t.undo)),
+    prompted && h('div', { class: 'backup-prompt' },
+      h('button', { type: 'button', class: 'link', onclick: () => backUp(ctx) }, t.backupNow),
+      h('button', { type: 'button', class: 'link', onclick: () => ctx.commit(dismissBackupPrompt) }, t.backupLater)),
     noEstimate ? emptyRing() : cycleRing(cycle),
     !noEstimate && !cycle.inProgress && ringLegend(),
     nextCard(cycle, today),

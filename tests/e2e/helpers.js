@@ -10,6 +10,9 @@ const { chromium } = require('playwright');
 
 export const VIEWPORT = { width: 390, height: 844 };
 
+/** Waits until the page is served offline; fails after the default time limit otherwise. */
+export const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+
 /**
  * Starts the static server and a Chromium context that looks like the target phone.
  * Returns { page, context, url, requests, external, consoleErrors, close, assertNoExternal }.
@@ -67,8 +70,10 @@ export async function openApp(options = {}) {
     /**
      * Runs `action` and fails if anything reaches the network, same origin included (offline
      * use). Requests answered by the service worker are fine; its own requests are not.
+     * The promise holds once the app is installed, so this waits for the installation first.
      */
     async assertNoRequestDuring(action) {
+      if (options.serviceWorkers !== 'block') await installed(page);
       const before = requestObjects.length;
       await action();
       await page.waitForTimeout(300);

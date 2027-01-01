@@ -1,7 +1,7 @@
 // Layout and accessibility rules, checked on every screen at several sizes.
 import { test } from './test.js';
 import assert from 'node:assert/strict';
-import { MOCKUP_HISTORY, button, heading, launched, using } from './ui-helpers.js';
+import { MOCKUP_HISTORY, button, heading, launched, typePin, using } from './ui-helpers.js';
 
 /** Horizontal overflow, controls under 44 px and controls without a name, on this screen. */
 const problems = (page) => page.evaluate(() => {
@@ -51,6 +51,34 @@ test('every screen fits, with real touch targets, down to 360 px wide and with l
       await page.locator('.home').waitFor();
     }
   }));
+
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+  test(`the prompt to back up is in view and moves nothing, at ${size.width}x${size.height}`, () =>
+    using(launched('2027-01-12', MOCKUP_HISTORY), async ({ page }) => {
+      await page.setViewportSize(size);
+      const boxes = async (...names) => Object.fromEntries(await Promise.all(
+        names.map(async (name) => [name, await button(page, name).boundingBox()])));
+      for (const [tapped, main] of [
+        ['Mes règles ont commencé', 'Mes règles sont terminées'], ['Mes règles sont terminées', 'Mes règles ont commencé'],
+      ]) {
+        await button(page, tapped).tap();
+        await button(page, main).waitFor();
+        const before = await boxes('Annuler', 'Sauvegarder maintenant', 'Plus tard', main);
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        const nav = await page.locator('nav').boundingBox();
+        for (const [name, { y, height }] of Object.entries(before)) {
+          assert.ok(y >= 0 && y + height <= nav.y, `${name} after "${tapped}": ${y} + ${height} <= ${nav.y}`);
+        }
+        assert.equal(before['Plus tard'].y, before['Sauvegarder maintenant'].y, 'one line');
+        assert.ok(before.Annuler.y + before.Annuler.height <= before['Plus tard'].y, 'the undo is not overlapped');
+        assert.deepEqual(await problems(page), []);
+        await button(page, 'Plus tard').tap();
+        await button(page, 'Plus tard').waitFor({ state: 'detached' });
+        assert.deepEqual(await boxes('Annuler', main), { Annuler: before.Annuler, [main]: before[main] });
+        await page.waitForTimeout(1100); // the main button ignores a double tap
+      }
+    }));
+}
 
 test('the tab labels are whole and apart with text at 200 %', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async ({ page }) => {
