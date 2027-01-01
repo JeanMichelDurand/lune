@@ -55,6 +55,9 @@ it is the reference for every part of the work. The screens are drawn in
 - Backup: export and restore of an encrypted file protected by a passphrase.
 - After installation the app makes no network request at all. An automated test enforces this,
   and a strict Content-Security-Policy backs it up.
+  One exception, accepted by the owner on 2027-01-01: at each opening with a connection, the
+  browser itself asks the host for `sw.js` to look for an update. No user data is sent; the host
+  can see the IP address and the time.
 - The app requests persistent storage and nudges the user to back up,
   because Android can clear a web app's storage.
 - A forgotten PIN or passphrase cannot be recovered. The app says so where the secret is chosen.
