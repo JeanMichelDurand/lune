@@ -48,8 +48,13 @@ The additional authenticated data is bytes 0 to 37 (the whole header). `open(kin
 rejects an envelope whose kind differs from the one asked for, so a share link can never
 be restored as a backup and the reverse.
 
-- **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). File name
-  `lune-AAAA-MM-JJ.lune` (date of export), MIME type `application/octet-stream`.
+- **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). The file is text,
+  `lune-AAAA-MM-JJ.txt` (date of export), MIME type `text/plain`: one line, `LUNE-BACKUP-1:`
+  then the base64url envelope, then `:` and the first 16 hexadecimal digits of the SHA-256 of
+  the envelope bytes. The checksum only tells a damaged file (`damaged`) from a wrong passphrase
+  (`bad-passphrase`); it covers public bytes, proves nothing and replaces no authentication. Reason: Chrome lets a page share only some file types,
+  and an unknown extension is not expected to be among them. Restoring accepts this text
+  (white space around or inside it is ignored) and the bare binary envelope.
 - **Share**: plaintext = UTF-8 JSON of the `Snapshot` below.
 
 ## 2. Share link (P4)
@@ -78,6 +83,8 @@ be restored as a backup and the reverse.
 - Partner mode never reads or writes the vault and stores nothing: no snapshot, no
   passphrase, no key is persisted on the partner's device. To see it again the partner
   reopens the link from the message and types the passphrase.
+- After more than 5 minutes in the background, the decrypted snapshot is dropped and the
+  passphrase is asked again; only the encrypted envelope stays in memory.
 - Also handle `hashchange`: a link opened while the app is already open does not reload it.
 - After `next.latest`, the partner view does not announce a late period: the link may simply
   be old, so it asks for a new one. With `lastEnd` null it shows "en cours" only while

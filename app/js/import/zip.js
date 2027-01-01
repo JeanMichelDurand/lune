@@ -2,8 +2,8 @@
 // every offset is checked before use and the output size is limited while it is produced.
 // Errors carry a code only, never anything that comes from the file or the password.
 
-export const MAX_INPUT = 20 * 1024 * 1024;
-const MAX_OUTPUT = 50 * 1024 * 1024;
+export const MAX_INPUT = 10 * 1024 * 1024;
+const MAX_OUTPUT = 20 * 1024 * 1024;
 // Inflating multiplies a piece by up to about 1000, so the input is fed in small pieces.
 const PIECE = 16 * 1024;
 

@@ -162,14 +162,20 @@ opening**, when the phone is online, the browser itself asks the host for `sw.js
 for an update. Nothing else is requested and no user data is sent, but the host can see the
 IP address and the time. The app cannot switch this off.
 
-Lost cache: if `index.html` is missing from the cache, `sw.js` calls
-`registration.unregister()` and returns an error, so that the next opening loads the app as
-on a first visit. Without this, the only way out would be to clear the site's data, vault
-included.
+Lost cache: when the page is requested, `sw.js` first checks that every `.html`, `.js` and
+`.css` file of its list is present in its cache. If one is missing or unreadable, it calls
+`registration.unregister()` and returns an error, so that the next opening loads the whole app
+as on a first visit, vault intact. (Checking at page level matters: a blank page that still
+runs `offline.js` would register the worker again and cancel the repair.) Without this, the
+only way out would be to clear the site's data, vault included.
 
-GitHub Pages limit: storage belongs to the whole `<account>.github.io` origin. Another Pages
-site on the same account could read or delete the encrypted vault. The account should host
-no other Pages site, or Lune should get its own domain.
+Dedicated origin: browser storage belongs to a whole origin (`<account>.github.io`), not to a
+path. Another Pages site on the same account could read or delete the encrypted vault and the
+offline cache. The owner's account already hosts one, so Lune **must be published on an origin
+of its own**. The owner chose the GitHub organisation `Kpiforge`, which must host no other
+Pages site. The repository moves there after the final reviews and before the first real use: changing origin later means moving the data with a backup. As a second protection,
+`sw.js` names its caches `lune-<hash>` and deletes only caches with that prefix. Nothing in
+the app depends on the host name or on the path.
 
 ### Import (P6)
 See IMPORT.md: `import/index.js`, `import/zip.js`, `import/clue.js`.
@@ -180,6 +186,18 @@ One HTML page. Screens are switched in JavaScript; the URL never carries state e
 share fragment `#s=...` (CRYPTO.md). Screens: first launch, PIN lock, Aujourd'hui (home,
 two states), Calendrier, Historique (with the edit sheet), Partager et sauvegarder,
 Vue du conjoint. The bottom navigation has three tabs as in the mockups.
+
+### Backup (lost or broken phone)
+- **Export**: passphrase, then a sheet "ready" with two buttons: send it through the phone's
+  share sheet (`navigator.share` with the file, only when `navigator.canShare` accepts it), or
+  save it on the phone (download). The share sheet is the phone's own; the app makes no
+  request. `markBackup` is recorded only after the share resolves or the download starts.
+- **Prompt**: after a start or an end is declared, while `changedSinceBackup` is true, home shows
+  one discreet line "Sauvegarder maintenant", on the day of the tap and the next day only. It
+  leads to the export and can be dismissed. The dot on the share icon appears only when
+  `changedSinceBackup` is true and there is no backup or the last is 30 days old or more.
+- **Restore**: offered at first launch as "Restaurer une sauvegarde", next to starting fresh.
+- The app's version number is shown at the bottom of the share screen.
 
 ## Design tokens (from the mockups; defined in `app/css/app.css`)
 
