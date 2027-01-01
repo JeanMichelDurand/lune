@@ -52,7 +52,8 @@ it is the reference for every part of the work. The screens are drawn in
 ### Privacy and security
 - Data lives only in the browser storage of the phone, encrypted at rest with a key derived from a PIN.
 - PIN on opening (assumed by default; the owner may later ask to remove it).
-- Backup: export and restore of an encrypted file protected by a passphrase.
+- Backup: export and restore of an encrypted file protected by a passphrase. It can be sent to a
+  drive through the phone's share sheet, and restored on a new phone at first launch.
 - After installation the app makes no network request at all. An automated test enforces this,
   and a strict Content-Security-Policy backs it up.
   One exception, accepted by the owner on 2027-01-01: at each opening with a connection, the
@@ -77,6 +78,11 @@ it is the reference for every part of the work. The screens are drawn in
 | Review | Privacy audit (no network, no leaks) and a UX review at the Android viewport |
 
 Each part has a builder and an independent reviewer. The manager merges a part only after its review.
+
+## After version 1
+
+The project continues over several real cycles, with feedback and new versions: see
+`docs/FEEDBACK.md`. A backup made with version 1 must restore in every later version.
 
 ## Not in version 1
 

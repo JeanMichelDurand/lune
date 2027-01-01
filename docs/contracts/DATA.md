@@ -13,6 +13,7 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
   "meta": {
     "lastAction": { "kind": "start", "periodStart": "2026-09-22", "on": "2026-09-22" },
     "lastBackupOn": null,
+    "changedSinceBackup": true,
     "lastShareOn": null
   }
 }
@@ -43,6 +44,8 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
   the tap. Undo of `start` removes that period; undo of `end` sets its `end` back to `null`.
   Any other edit of that period clears `lastAction`. The home screen offers the undo banner
   while `today − on <= 1` (the day of the tap and the next day, as in mockup 2).
+- `meta.changedSinceBackup`: `true` after any change to `periods` (start, end, edit, removal,
+  undo, import), `false` after `markBackup`. Missing or unusable: `true` if there are periods.
 - `meta.lastBackupOn`, `meta.lastShareOn`: civil date of the last export / last share
   link, or `null`.
 

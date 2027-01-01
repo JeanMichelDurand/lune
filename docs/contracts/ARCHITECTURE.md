@@ -187,6 +187,18 @@ share fragment `#s=...` (CRYPTO.md). Screens: first launch, PIN lock, Aujourd'hu
 two states), Calendrier, Historique (with the edit sheet), Partager et sauvegarder,
 Vue du conjoint. The bottom navigation has three tabs as in the mockups.
 
+### Backup (lost or broken phone)
+- **Export**: passphrase, then a sheet "ready" with two buttons: send it through the phone's
+  share sheet (`navigator.share` with the file, only when `navigator.canShare` accepts it), or
+  save it on the phone (download). The share sheet is the phone's own; the app makes no
+  request. `markBackup` is recorded only after the share resolves or the download starts.
+- **Prompt**: after a start or an end is declared, while `changedSinceBackup` is true, home shows
+  one discreet line "Sauvegarder maintenant", on the day of the tap and the next day only. It
+  leads to the export and can be dismissed. The dot on the share icon appears only when
+  `changedSinceBackup` is true and there is no backup or the last is 30 days old or more.
+- **Restore**: offered at first launch as "Restaurer une sauvegarde", next to starting fresh.
+- The app's version number is shown at the bottom of the share screen.
+
 ## Design tokens (from the mockups; defined in `app/css/app.css`)
 
 | Token | Value | Use |
