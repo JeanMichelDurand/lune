@@ -265,6 +265,11 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 .error { color: var(--period-soft-ink); font-size: 0.875rem; font-weight: 500; }
 .error:empty { display: none; }
 
+/* ---------- Import ---------- */
+.import-summary { display: flex; flex-direction: column; gap: 4px; }
+.import-summary ul { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.import-found:focus { outline: none; } /* focused by script, like the titles */
+
 /* ---------- PIN ---------- */
 .pin { align-items: center; text-align: center; }
 .pin-head { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }

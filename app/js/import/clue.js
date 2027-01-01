@@ -35,14 +35,15 @@ function* periodValues(json) {
   }
 }
 
-/** The days of bleeding up to today (sorted, distinct) and the number of values not recognised. */
+/** The days of bleeding up to today (sorted, distinct) and the number of entries not recognised. */
 export function parse(json, today) {
   const days = new Set();
   let unknownCount = 0;
   for (const { date, option } of periodValues(json)) {
     if (BLEEDING.has(option)) {
       const day = typeof date === 'string' ? date.slice(0, 10) : null;
-      if (isDate(day) && compare(day, today) <= 0) days.add(day);
+      if (!isDate(day)) unknownCount += 1;
+      else if (compare(day, today) <= 0) days.add(day);
     } else if (!NOT_BLEEDING.has(option)) {
       unknownCount += 1;
     }
