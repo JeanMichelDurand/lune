@@ -21,7 +21,8 @@ checked a real export. We have not checked one ourselves.
 | `spotting` is a separate `type` | good |
 | Older backups: `.cluedata`, JSON `{"data": [{"day": "2015-04-22T00:00:00Z", "period": "medium"}]}`; `spotting` is a value of `period` | fair; several importers agree |
 
-An unrecognised file gives a clear error. Never guess: an unknown period option is skipped
+An unrecognised file gives a clear error. So does a file whose period values are all unknown:
+no bleeding day and `unknownCount > 0` is `unknown-format`, not `no-periods`. Never guess: an unknown period option is skipped
 and counted in `unknownCount`, which the preview shows.
 
 ## Reading the file — `import/`
