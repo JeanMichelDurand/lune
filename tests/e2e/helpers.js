@@ -13,10 +13,11 @@ export const VIEWPORT = { width: 390, height: 844 };
 /**
  * Starts the static server and a Chromium context that looks like the target phone.
  * Returns { page, context, url, requests, external, consoleErrors, close, assertNoExternal }.
+ * `options.server` replaces the server of app/ (see startServer).
  * `options.now` (a Date or ISO string) freezes the browser clock for deterministic screens.
  */
 export async function openApp(options = {}) {
-  const server = await startServer(0);
+  const server = options.server ?? (await startServer(0));
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport: VIEWPORT,

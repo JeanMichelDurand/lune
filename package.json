@@ -7,7 +7,8 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "check": "npm run lint && npm run test:unit && npm run test:e2e",
-    "lint": "node scripts/check-static.mjs",
+    "lint": "node scripts/check-static.mjs && node scripts/update-sw.mjs --check",
+    "update-sw": "node scripts/update-sw.mjs",
     "test:unit": "TZ=Europe/Paris node --test \"tests/unit/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.js\"",
     "serve": "node scripts/serve.mjs"

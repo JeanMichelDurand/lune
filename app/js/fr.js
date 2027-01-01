@@ -303,7 +303,13 @@ export const fr = {
     contraception: 'Elles ne conviennent pas comme moyen de contraception.',
   },
 
-  ics: { title: 'Rappel', filename: 'rappel.ics' },
+  ics: {
+    title: 'Rappel',
+    filename: 'rappel.ics',
+    done: (date) => `Fichier enregistré. Ouvrez-le pour ajouter le ${longDate(date)} à l'agenda.`,
+    noData: "Enregistrez d'abord un début de règles.",
+    passed: 'Pas de date à venir pour le moment. Elle sera calculée dès que vous enregistrerez vos prochaines règles.',
+  },
 
   errors: {
     generic: "Quelque chose n'a pas fonctionné. Réessayez.",

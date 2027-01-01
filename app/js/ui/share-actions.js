@@ -1,5 +1,7 @@
 // Actions that other parts plug in. `context` is described in main.js.
 import { fr } from '../fr.js';
+import { buildIcs, canRemind } from '../ics.js';
+import { download } from './download.js';
 import { toast } from './messages.js';
 
 /** P4: asks the passphrase (see passphrase.js), builds the link, then commits markShare. */
@@ -9,7 +11,12 @@ export async function createShareLink(context) {
 
 /** P5: downloads the calendar event (see download.js). */
 export async function addToCalendar(context) {
-  toast(fr.errors.generic);
+  const { cycle, today } = context;
+  if (!cycle.hasData) return toast(fr.ics.noData);
+  if (cycle.next.status === 'stale') return toast(fr.home.staleText);
+  if (!canRemind(cycle)) return toast(fr.ics.passed); // expected these days, or late
+  download(fr.ics.filename, buildIcs(cycle, today), 'text/calendar;charset=utf-8');
+  toast(fr.ics.done(cycle.next.start));
 }
 
 /**

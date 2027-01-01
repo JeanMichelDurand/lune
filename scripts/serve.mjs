@@ -21,10 +21,16 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** Starts the server on 127.0.0.1. Port 0 picks a free port. Resolves to { url, port, close }. */
-export function startServer(port = 0) {
+/**
+ * Starts the server on 127.0.0.1. Port 0 picks a free port. Resolves to { url, port, close, log }.
+ * `log` lists { url, headers } of everything received, with the browser's own requests, which
+ * the page cannot see.
+ */
+export function startServer(port = 0, root = ROOT) {
+  const log = [];
   const server = http.createServer(async (req, res) => {
     try {
+      log.push({ url: req.url, headers: req.headers });
       const { pathname } = new URL(req.url, 'http://127.0.0.1');
       if (!pathname.startsWith(BASE)) {
         res.writeHead(404).end('not found');
@@ -32,8 +38,8 @@ export function startServer(port = 0) {
       }
       let rel = decodeURIComponent(pathname.slice(BASE.length));
       if (rel === '' || rel.endsWith('/')) rel += 'index.html';
-      const file = path.resolve(ROOT, rel);
-      if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+      const file = path.resolve(root, rel);
+      if (file !== root && !file.startsWith(root + path.sep)) {
         res.writeHead(403).end('forbidden');
         return;
       }
@@ -53,6 +59,7 @@ export function startServer(port = 0) {
       const actual = server.address().port;
       resolve({
         port: actual,
+        log,
         origin: `http://127.0.0.1:${actual}`,
         url: `http://127.0.0.1:${actual}${BASE}`,
         close: () => new Promise((r) => { server.closeAllConnections(); server.close(() => r()); }),
