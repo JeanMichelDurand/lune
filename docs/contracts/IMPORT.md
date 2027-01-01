@@ -49,7 +49,8 @@ import/index.js  readImportFile(bytes, { password, today }) → Promise<{ source
 - Read sizes, CRC and method from the central directory. When flag bit 3 is set, the password
   check byte comes from the file time, not from the CRC. AES entries, ZIP64 and methods other
   than stored and deflate give `unsupported-zip`.
-- The file is untrusted: refuse more than 20 MB in or 50 MB inflated (stop while streaming).
+- The file is untrusted: refuse more than 10 MB in, 20 MB inflated (stop while
+  streaming) or 1,000 periods found (`too-large` in the three cases).
 - The password and the file content stay in memory and are dropped after the import.
 
 ## From days to periods
@@ -59,7 +60,8 @@ import/index.js  readImportFile(bytes, { password, today }) → Promise<{ source
      the `option` of each item when `value` is a list.
    - `.cluedata`: items of `data`; the option is the string `period`, the date is `day`.
    - `spotting` (as a type or as a period value) and `none` are ignored without being counted.
-     `unknownCount` counts only period values that are none of the above.
+     `unknownCount` counts period values that are none of the above, and bleeding entries
+     whose date cannot be read (future dates are skipped without being counted).
    - The date is the first 10 characters. (Assumption: the file stores calendar days, not
      local midnights converted to UTC.) Skip invalid and future dates. Deduplicate, sort.
 2. Two consecutive bleeding days belong to the same period when at most 2 days without
