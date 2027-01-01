@@ -39,7 +39,7 @@ const SCREENS = {
  *   go(screen), lock(), reload()
  */
 const ctx = { data: null, cycle: null, today: null, view: {}, hasPin: true, commit, sync, go, lock, reload };
-const app = { show, enter, start };
+const app = { show, enter, start, showRetry };
 let screen = null;
 let session = 0; // changes at every lock, so that work in progress does not outlive it
 
@@ -285,7 +285,7 @@ async function start() {
   } catch (err) {
     // Only damaged data leads to the screen that offers to erase.
     if (err.message === 'corrupt') showCorrupt(app);
-    else showRetry(fr.errors.storage);
+    else showRetry(err.message === 'unsupported-version' ? fr.errors.newerVersion : fr.errors.storage);
   }
 }
 

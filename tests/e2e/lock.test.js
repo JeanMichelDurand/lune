@@ -156,26 +156,40 @@ test('forgotten PIN: erase after confirmation, back to the first launch', () =>
     await button(page, 'Commencer').waitFor();
   }));
 
+/** Edits the stored vault record. `edit`: 'damage' or 'newer'. */
+const editRecord = (page, edit) => page.evaluate((name) => new Promise((resolve, reject) => {
+  const change = { damage: (r) => { r.data.ct[0] ^= 1; }, newer: (r) => { r.v = 2; } }[name];
+  const req = indexedDB.open('lune', 1);
+  req.onerror = reject;
+  req.onsuccess = () => {
+    const store = req.result.transaction('kv', 'readwrite').objectStore('kv');
+    store.get('vault').onsuccess = (e) => {
+      change(e.target.result);
+      store.put(e.target.result, 'vault').onsuccess = () => { req.result.close(); resolve(); };
+    };
+  };
+}), edit);
+
 test('damaged data: an explanation instead of a blank screen', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
     const { page } = app;
-    await page.evaluate(() => new Promise((resolve, reject) => {
-      const req = indexedDB.open('lune', 1);
-      req.onerror = reject;
-      req.onsuccess = () => {
-        const store = req.result.transaction('kv', 'readwrite').objectStore('kv');
-        store.get('vault').onsuccess = (e) => {
-          const record = e.target.result;
-          record.data.ct[0] ^= 1;
-          store.put(record, 'vault').onsuccess = () => { req.result.close(); resolve(); };
-        };
-      };
-    }));
+    await editRecord(page, 'damage');
     await page.reload();
     await heading(page, 'Entrez votre code');
     await typePin(page);
     await page.getByText('Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.').waitFor();
     await button(page, 'Effacer les données de ce téléphone').waitFor();
+  }));
+
+test('data written by a later version is never called damaged, nor offered for erasing', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await editRecord(page, 'newer');
+    await page.reload();
+    await heading(page, 'Entrez votre code');
+    await typePin(page);
+    await page.getByText(/version plus récente de Lune/).waitFor();
+    assert.deepEqual(await page.getByRole('button').allInnerTexts(), ['Réessayer']);
   }));
 
 test('a wrong phone clock: an error, no way to erase, and the data is intact afterwards', () =>

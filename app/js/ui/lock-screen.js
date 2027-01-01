@@ -8,7 +8,7 @@ import { confirmSheet } from './sheet.js';
 import { toast } from './messages.js';
 
 /**
- * `app`: { show(element), enter(data), start() } from main.js.
+ * `app`: { show(element), enter(data), start(), showRetry(text) } from main.js.
  */
 export function showLock(app) {
   const t = fr.pin;
@@ -21,6 +21,7 @@ export function showLock(app) {
         if (err.message === 'bad-pin') pad.say(t.wrong);
         else if (err.message === 'too-many-attempts') waitOn(pad, err.retryInSeconds);
         else if (err.message === 'corrupt') showCorrupt(app);
+        else if (err.message === 'unsupported-version') app.showRetry(fr.errors.newerVersion);
         else if (err.message === 'no-vault') await app.start();
         else pad.say(fr.errors.storage);
       }
