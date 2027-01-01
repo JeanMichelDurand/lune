@@ -75,22 +75,37 @@ export function firstPeriodsScreen(ctx) {
     list.append(form.element);
     return form;
   }
+  let current = null; // the form that an error is about
+  /** The change that adds the typed dates, or null without any. Throws like `fields.read()`. */
+  function typedDates() {
+    const entries = [];
+    for (const { fields } of forms) {
+      current = fields;
+      if (!fields.isBlank()) entries.push({ fields, value: fields.read() });
+    }
+    return entries.length === 0 ? null : (data, now) =>
+      entries.reduce((d, entry) => {
+        current = entry.fields;
+        return upsertPeriod(d, entry.value, now);
+      }, data);
+  }
   async function finish() {
-    let current = null;
     try {
-      const entries = [];
-      for (const { fields } of forms) {
-        current = fields;
-        if (!fields.isBlank()) entries.push({ fields, value: fields.read() });
-      }
-      const saved = entries.length === 0 || await ctx.commit((data, now) =>
-        entries.reduce((d, entry) => {
-          current = entry.fields;
-          return upsertPeriod(d, entry.value, now);
-        }, data), { rethrow: true });
-      if (saved) ctx.go('home');
+      const change = typedDates();
+      if (!change || (await ctx.commit(change, { rethrow: true }))) ctx.go('home');
     } catch (err) {
       current.showError(err);
+    }
+  }
+  /** An import saves the typed dates with it: they must be right before it starts. */
+  function beforeImport() {
+    try {
+      const change = typedDates() ?? ((data) => data);
+      change(ctx.data, ctx.today);
+      return change;
+    } catch (err) {
+      current.showError(err);
+      return null;
     }
   }
   async function skip() {
@@ -107,7 +122,7 @@ export function firstPeriodsScreen(ctx) {
     h('button', {
       type: 'button', class: 'btn btn-outline', onclick: () => addForm().element.querySelector('input').focus(),
     }, icon('plus', 20, 2.2), t.pastAdd),
-    importEntry(ctx, () => ctx.go('home')),
+    importEntry(ctx, () => ctx.go('home'), { before: beforeImport }),
     h('button', { type: 'button', class: 'btn btn-primary', onclick: finish }, t.pastDone),
     h('button', { type: 'button', class: 'btn btn-quiet', onclick: skip }, t.pastSkip));
 }
