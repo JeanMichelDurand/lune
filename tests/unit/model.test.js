@@ -61,7 +61,6 @@ test('validateData rejects everything else', () => {
     null, undefined, 'x', 3, [], {},
     { schema: 2, periods: [], meta }, { schema: '1', periods: [], meta }, { periods: [], meta },
     { schema: 1, periods: {}, meta }, { schema: 1, meta },
-    { schema: 1, periods: [], meta: 'x' }, { schema: 1, periods: [], meta: [] },
     make([null]), make(['2026-01-05']), make([{ end: null }]), make([{ start: '2026-01-05' }]),
     make([p('2026-02-30')]), make([p('2026-01-05', '')]), make([p(20260105)]),
     make([p('2026-01-05', '2026-01-04')]),
@@ -70,12 +69,28 @@ test('validateData rejects everything else', () => {
     make([p('2026-01-05', '2026-01-09'), p('2026-01-07', '2026-01-12')]),
     make([p('2026-01-05'), p('2026-01-05')]),
     make([p('2026-03-12')]), make([p('2026-03-09', '2026-03-12')]),
-    make([], { lastBackupOn: 'x' }), make([], { lastShareOn: '2026-03-12' }),
-    make([], { lastAction: 'start' }),
-    make([p('2026-01-05')], { lastAction: { kind: 'other', periodStart: '2026-01-05', on: '2026-01-05' } }),
-    make([p('2026-01-05')], { lastAction: { kind: 'start', periodStart: '2026-01-05' } }),
   ]) code(() => validateData(x, TODAY), 'invalid-data');
   code(() => validateData(emptyData(), 'today'), 'invalid-date');
+});
+
+test('validateData: an unusable meta field becomes null, the rest is kept', () => {
+  const periods = [p('2026-01-05')];
+  const good = { lastAction: { kind: 'start', periodStart: '2026-01-05', on: '2026-01-05' }, lastBackupOn: '2026-02-10', lastShareOn: '2026-03-11' };
+  const metaOf = (meta) => {
+    const d = validateData(freeze({ schema: 1, periods, meta }), TODAY);
+    assert.deepEqual(d.periods, periods);
+    return d.meta;
+  };
+  assert.deepEqual(metaOf({ ...good }), good);
+  for (const bad of ['x', 3, {}, '2026-02-30', '2026-03-12', undefined]) {
+    for (const key of Object.keys(good)) assert.deepEqual(metaOf({ ...good, [key]: bad }), { ...good, [key]: null });
+  }
+  for (const change of [{ kind: 'other' }, { kind: undefined }, { periodStart: '2026-01-06' }, { periodStart: null }, { on: undefined }, { on: '2026-03-12' }]) {
+    assert.deepEqual(metaOf({ ...good, lastAction: { ...good.lastAction, ...change } }), { ...good, lastAction: null });
+  }
+  for (const meta of [undefined, null, 'x', []]) {
+    assert.deepEqual(validateData({ schema: 1, periods, meta }, TODAY).meta, emptyData().meta);
+  }
 });
 
 test('validateData drops an action that does not match its period', () => {
@@ -176,6 +191,12 @@ test('upsertPeriod errors', () => {
   code(add('2026-01-05', '2026-01-09'), 'overlap'); // same start without originalStart
   code(add('2026-01-08', '2026-01-12', '2026-02-02'), 'overlap');
   code(add('2026-02-02', '2026-02-05', '2026-02-03'), 'not-found');
+});
+
+test('a correction must give the end explicitly', () => {
+  code(() => upsertPeriod(BASE, { start: '2026-02-02' }, TODAY, '2026-02-02'), 'invalid-date');
+  code(() => upsertPeriod(BASE, { start: '2026-02-02', end: undefined }, TODAY, '2026-02-02'), 'invalid-date');
+  assert.deepEqual(upsertPeriod(BASE, p('2026-02-02', null), TODAY, '2026-02-02').periods, [BASE.periods[0], p('2026-02-02')]);
 });
 
 test('a stored date of tomorrow does not block a correction', () => {

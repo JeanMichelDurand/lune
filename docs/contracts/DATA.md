@@ -35,6 +35,8 @@ it is encrypted by the vault (CRYPTO.md). The same document is the content of a 
   - periods do not overlap and two consecutive periods are separated by at least one day
     without bleeding (`next.start > previous.end + 1`; with an unknown end,
     `next.start > previous.start`);
+  - an unusable `meta` field (bad or future date, `lastAction` that matches no period) becomes
+    `null`: secondary information never makes the history unreadable. Periods stay strict;
   - unknown keys are dropped; an unknown `schema` is rejected (`invalid-data`).
 - `meta.lastAction` records the last one-tap action of the home button so it can be undone:
   `kind` is `"start"` or `"end"`, `periodStart` identifies the period, `on` is the day of
