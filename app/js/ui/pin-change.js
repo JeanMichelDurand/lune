@@ -30,6 +30,8 @@ export function pinChangeScreen(ctx) {
     });
   }
   async function attempt(work) {
+    // A share link took the screen just after the last digit: the vault must stay closed.
+    if (!pad.element.isConnected) return;
     try {
       await work();
     } catch (err) {

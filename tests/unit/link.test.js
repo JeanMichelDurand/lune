@@ -107,6 +107,21 @@ test('fragments that are absent, damaged or hostile', () => {
   }
 });
 
+test('a damaged header is recognised without the passphrase', () => {
+  const withIterations = (n) => {
+    const bytes = fromBase64Url(hash.slice(3));
+    new DataView(bytes.buffer).setUint32(6, n, false);
+    return readShareFragment(`#s=${toBase64Url(bytes)}`);
+  };
+  for (let i = 0; i < 6; i++) { // magic, version, kind
+    const bytes = fromBase64Url(hash.slice(3));
+    bytes[i] ^= 1;
+    assert.equal(readShareFragment(`#s=${toBase64Url(bytes)}`), null, `byte ${i}`);
+  }
+  for (const n of [0, 99_999, 2_000_001, 0xffffffff]) assert.equal(withIterations(n), null, `${n} iterations`);
+  for (const n of [100_000, 600_000, 2_000_000]) assert.ok(withIterations(n), `${n} iterations`);
+});
+
 // Someone who knows the passphrase can encrypt anything: the content is checked as well.
 const openText = async (text) => {
   const bytes = await seal(KIND.SHARE, new TextEncoder().encode(text.padEnd(256)), PASS);
