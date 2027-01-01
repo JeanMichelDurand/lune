@@ -7,10 +7,10 @@ const LENGTH = 6;
 
 /**
  * A full-screen PIN step. `onPin(pin)` receives the six digits; while the promise it returns
- * is pending the keypad is busy. `footer` holds extra elements.
+ * is pending the keypad is busy, and `onBusy` is told so. `footer` holds extra elements.
  * Returns { element, say(message), ask({ title, text, notice }), block(boolean) }.
  */
-export function pinPad({ onPin, footer = [] }) {
+export function pinPad({ onPin, onBusy = () => {}, footer = [] }) {
   const t = fr.pin;
   let digits = '';
   let busy = false;
@@ -34,6 +34,7 @@ export function pinPad({ onPin, footer = [] }) {
     dots.setAttribute('aria-label', t.progress(digits.length));
     [...dots.children].forEach((dot, i) => dot.classList.toggle('on', i < digits.length));
     dots.classList.toggle('busy', busy);
+    onBusy(busy);
     for (const button of pad.querySelectorAll('button')) button.setAttribute('aria-disabled', String(busy || blocked));
   }
   async function add(digit) {
