@@ -26,7 +26,6 @@ export function s(tag, props, ...children) {
 const ICONS = {
   share: ['M12 3v12', 'M8 7l4-4 4 4', 'M5 12v7h14v-7'],
   drop: ['M12 3c3.5 4.2 6 7.4 6 10.5a6 6 0 0 1-12 0C6 10.4 8.5 7.2 12 3z'],
-  close: ['M7 7l10 10', 'M17 7L7 17'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   left: ['M14.5 6l-6 6 6 6'],
   right: ['M9.5 6l6 6-6 6'],

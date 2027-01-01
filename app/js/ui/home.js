@@ -113,8 +113,5 @@ export function homeScreen(ctx) {
     h('div', { class: 'actions' }, mainButton, otherDay),
     backupPrompted(data, today) && h('div', { class: 'backup-prompt' },
       h('button', { type: 'button', class: 'link', onclick: () => backUp(ctx) }, t.backupNow),
-      h('button', {
-        type: 'button', class: 'round round-plain', 'aria-label': t.backupIgnore,
-        onclick: () => ctx.commit(dismissBackupPrompt),
-      }, icon('close', 18))));
+      h('button', { type: 'button', class: 'link', onclick: () => ctx.commit(dismissBackupPrompt) }, t.backupLater)));
 }

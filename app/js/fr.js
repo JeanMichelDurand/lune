@@ -103,7 +103,7 @@ export const fr = {
     endRecorded: (when) => `Fin enregistrée\u00a0: ${when}`,
     undo: 'Annuler',
     backupNow: 'Sauvegarder maintenant',
-    backupIgnore: 'Ignorer ce rappel de sauvegarde',
+    backupLater: 'Plus tard',
     undone: 'Enregistrement annulé.',
     emptyTitle: 'Bienvenue',
     emptyText: 'Touchez le bouton le jour où vos règles commencent. Le reste se calcule tout seul.',

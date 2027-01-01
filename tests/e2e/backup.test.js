@@ -226,7 +226,7 @@ test('the prompt: after a start or an end, two days at most, until a backup or a
     await prompt.waitFor();
     await reopen(app, '2027-01-13');
     await shows(true, 'the next day');
-    await button(page, 'Ignorer ce rappel de sauvegarde').tap();
+    await button(page, 'Plus tard').tap();
     await prompt.waitFor({ state: 'detached' });
     await reopen(app, '2027-01-13');
     await shows(false, 'the refusal is remembered');

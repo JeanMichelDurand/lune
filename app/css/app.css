@@ -200,8 +200,7 @@ button[aria-disabled='true'], button:disabled { opacity: 0.45; cursor: default; 
 .actions { display: flex; flex-direction: column; gap: 4px; }
 
 /* Last on the screen, so that the undo banner and the main button keep their place. */
-.backup-prompt { display: flex; align-items: center; justify-content: center; margin-top: -16px; }
-
+.backup-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; margin-top: -16px; }
 
 /* ---------- Calendrier ---------- */
 .month-card { padding: 14px 10px 12px; }
