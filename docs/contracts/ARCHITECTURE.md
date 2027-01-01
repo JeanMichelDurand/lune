@@ -120,7 +120,8 @@ exists()                 → Promise<boolean>     // a vault is present on this 
 create(pin, data)        → Promise<void>        // first launch; leaves the vault unlocked;
                            // throws Error('conflict' | 'invalid-pin')
 lockKind()               → Promise<'pin' | 'none'>   // version 1 always answers 'pin'
-unlock(pin?)             → Promise<Data>        // throws Error('bad-pin' | 'corrupt' | 'no-vault') or
+unlock(pin?)             → Promise<Data>        // throws Error('bad-pin' | 'corrupt' | 'no-vault' |
+                           // 'unsupported-version' | 'locked' if lock() is called meanwhile) or
                            // Error('too-many-attempts') with .retryInSeconds
 isUnlocked()             → boolean
 lock()                   → void                 // forgets the key held in memory
@@ -153,7 +154,9 @@ alarm at 9:00 the day before (`TRIGGER:-PT15H`). No description, location, URL o
 Offline (P5): `sw.js` precaches every app file at install, then answers **from the cache
 only**, never falling back to the network. Updates: the browser itself re-checks `sw.js`
 from time to time; a changed file installs a new versioned cache, used at the next cold
-start. That browser check carries no user data and cannot be disabled by the app: it is the
+start. A version is the hash of the app's files: `sw.js` holds the file list and
+that hash, written by `scripts/update-sw.mjs`, and `npm run check` fails when they are out
+of date. That browser check carries no user data and cannot be disabled by the app: it is the
 documented limit of "no request after installation".
 
 GitHub Pages limit: storage belongs to the whole `<account>.github.io` origin. Another Pages

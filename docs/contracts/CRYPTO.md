@@ -119,6 +119,7 @@ Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
 - `create` never overwrites an existing vault (`conflict`). `unlock` and `changePin` without a
   vault give `no-vault`.
 - If the slot opens but the data record does not authenticate, the PIN was right: `corrupt`.
+  A record with another `v` gives `unsupported-version`; no screen offers to erase it.
 - Every write of the `vault` record (`save` and `changePin`) compares `rev` with the one last
   read, inside the transaction, increments it, and throws `conflict` if another window wrote
   meanwhile; the screen then reloads the data and says so.
