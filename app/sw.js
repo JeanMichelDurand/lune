@@ -3,7 +3,7 @@
 // A new version waits until no window of the app is open: there is no skipWaiting on purpose.
 
 // <generated> by `npm run update-sw`, do not edit by hand
-const VERSION = '972f355cc1318c15';
+const VERSION = '8a9134a3fff00613';
 const FILES = {
   'css/app.css': 'sha256-eybY2dEcgwxzZ3xr79I2RKQI/K8OVGKsg0IBltAPZRY=',
   'fonts/LICENSE-inter.txt': 'sha256-W5MhpCmM/razQ1QWShw6/D2xFFaZhMUCubNdmI/VjFc=',
@@ -17,14 +17,14 @@ const FILES = {
   'js/core/dates.js': 'sha256-8FKpBWXNf/cuV+eVcOjJVY0wv0EkoU3dyel2S9Ui1DI=',
   'js/core/model.js': 'sha256-A41p2VVXfsevzXRhzRerNkpk+WRm8nXsXJe/+uERJS0=',
   'js/core/predict.js': 'sha256-R4Lg7brPG0OL6WX83KtScobMR0tGyEZqZ69a0kckOHQ=',
-  'js/fr.js': 'sha256-JAiFVDK96vjOARloAIcb5tcwHQkLy7XOl8TEpwqEIy8=',
+  'js/fr.js': 'sha256-KkJnUecs4smOqb82+WmbUbEa+BOeA8WbhAulV+QpRPA=',
   'js/ics.js': 'sha256-/l9GsxUqEVpW6S1IGfxgg4hR6gTWkEK4H4twUc4KHWU=',
   'js/import/clue.js': 'sha256-nGL9KI09QLMr+k+a+XzphuKGODR7WXRoefKeYfaJo5c=',
   'js/import/index.js': 'sha256-AakF7eNyIx2FNL7wVs1h5HApF2K06JBAUzMeBeLbaPs=',
   'js/import/zip.js': 'sha256-8loTjqHjGJ4m5ZOEGQSNtvQrs5LeYG5Jr1IpOxz0Tt0=',
   'js/main.js': 'sha256-8t4Gp6tvTg8URAwThdM6MEc1er89p2xwP4ufoEoBXa8=',
   'js/offline.js': 'sha256-YCbvDp62oif7psnJMEaQIOPoBLPx+eSFO0X4SUUGMIo=',
-  'js/share/link.js': 'sha256-qJFVpVialpQXvWzP2kMpiflPjWTomU7rtllV4MP9rhw=',
+  'js/share/link.js': 'sha256-LNhHVbl3WrmuIN/EBa04n7BcyRbdZld0Z1PxO2yNjUo=',
   'js/store/backup.js': 'sha256-DXGte+VuvCym0iMkW7I571uG7PQZv0kxLZ23CuIk4ok=',
   'js/store/envelope.js': 'sha256-AgUGMS8kuDPTc9X2p4pcBeQ060ZdRLyyoPnoImfbeM8=',
   'js/store/kdf.js': 'sha256-88LHKMWRn8/fFcE3xk6wqwhgW0K8Owe6mm+utROL1Po=',
@@ -38,15 +38,15 @@ const FILES = {
   'js/ui/history.js': 'sha256-OEe4ZykJeAB7NYmtU9XB6+RX6793Vw07vW4vfP8PyAI=',
   'js/ui/home.js': 'sha256-uHRs27QNh+nQ68ZXtuzeOGOIOx7jlfZkLF0/BUdg7dQ=',
   'js/ui/import-entry.js': 'sha256-y3qZx5PR4tqKFu28uY3wyf+4+CHyuVR10Q6T86ZbaYk=',
-  'js/ui/import-sheet.js': 'sha256-l03CIbG5izbrLBtLFEhvbx4TfvAvMXTAQBkUTKWQMHw=',
+  'js/ui/import-sheet.js': 'sha256-m3YlFg/3htePft6LWnJqnN6UJJFyB27PXpOvbIsD5Nk=',
   'js/ui/lock-screen.js': 'sha256-x/Y7dG0ssCyyIgZUKOyXSp+hiWaXG+UNtUsEVpxFN0I=',
   'js/ui/messages.js': 'sha256-2Omepl5s+T/phJDz33PFnVG1xSnXHNMy3fJwkUR+oMc=',
   'js/ui/partner-link.js': 'sha256-f45sRsi4vTNz5gROGvKgbkxA3Gy2gvuNpEZOdoQx4Cg=',
-  'js/ui/partner-view.js': 'sha256-dwsnZ/hnJLCttM1DyxwCSNjv5xBC0O2S4UrzWWjSZQk=',
+  'js/ui/partner-view.js': 'sha256-Z/P+pxQQ5V+svaxrcn+DC5+0sRSAVMulsvCVVgv5Phg=',
   'js/ui/passphrase.js': 'sha256-YMDWq2mqYFY4DPWY/peeEgsS1tPID8i1HG2ThcJqG5U=',
   'js/ui/period-fields.js': 'sha256-FsK5C8yx+mXkYhBBIwF+r6Nco/vjcVMH3Ruh9yLIYVY=',
   'js/ui/pin-attempts.js': 'sha256-4/mig2nJYxegK25JKWNYPIC0RS0EY5dpWwg0NQjYSKk=',
-  'js/ui/pin-change.js': 'sha256-G9LqaZLDvT2fjE5JSpx//HgIsBEiALvamwkWu2UhL+0=',
+  'js/ui/pin-change.js': 'sha256-3s/s3tYkH+UwWDXY7UVkvs3q+S9ATHOrXgfS+qCOytM=',
   'js/ui/pin-pad.js': 'sha256-3M9YlnSM+aGe3Z5pOSh8JnHer0yzOKxU2wL61teKe8g=',
   'js/ui/ring.js': 'sha256-qqlsRE1tcc2oNJSBwi4acKGnWAH660ANAEp5xyu9JP0=',
   'js/ui/share-actions.js': 'sha256-RJlnbOAsM7VuuWvLMrkvoAgCHbjMGz43Fq9nt5Gn8r4=',

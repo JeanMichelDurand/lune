@@ -11,6 +11,8 @@ const PLAINTEXT_BYTES = 256;
 const ENVELOPE_BYTES = 38 + PLAINTEXT_BYTES + 16; // header, snapshot, tag
 const FRAGMENT_CHARS = Math.ceil((ENVELOPE_BYTES * 4) / 3);
 
+const HEADER_START = [0x4c, 0x55, 0x4e, 0x45, 1, KIND.SHARE]; // "LUNE", version, kind
+
 const FIELDS = ['v', 'sharedOn', 'lastStart', 'lastEnd', 'cycleLength', 'periodLength', 'margin'];
 const MAX_SPAN = 13; // a period lasts at most 14 days (DATA.md)
 
@@ -58,12 +60,22 @@ export async function buildShareLink(cycle, today, passphrase, baseUrl) {
 /** True when the address holds a share link, even a damaged one. */
 export const isShareFragment = (hash) => hash.startsWith(PREFIX);
 
+/**
+ * The part of the header that `open` checks as well (CRYPTO.md, section 1). Checked here too, so
+ * that a damaged link is reported before the passphrase is typed.
+ */
+function hasShareHeader(bytes) {
+  const iterations = new DataView(bytes.buffer, bytes.byteOffset).getUint32(HEADER_START.length, false);
+  return HEADER_START.every((byte, i) => bytes[i] === byte) && isWithin(iterations, 100_000, 2_000_000);
+}
+
 /** The encrypted envelope, or null when there is no share link or when it is damaged. */
 export function readShareFragment(hash) {
   // The size is checked first: a fragment of any other length is not even decoded.
   if (!isShareFragment(hash) || hash.length !== PREFIX.length + FRAGMENT_CHARS) return null;
   try {
-    return fromBase64Url(hash.slice(PREFIX.length));
+    const bytes = fromBase64Url(hash.slice(PREFIX.length));
+    return hasShareHeader(bytes) ? bytes : null;
   } catch {
     return null;
   }

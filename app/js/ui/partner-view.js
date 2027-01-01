@@ -1,5 +1,6 @@
-// The read-only view opened from a share link. It never touches the vault and stores nothing:
-// the link and the snapshot live only in the closure of openPartnerView, until the page reloads.
+// The read-only view opened from a share link. It never touches the vault and stores nothing.
+// In memory, the encrypted envelope lives until the page reloads or another link is opened; the
+// decrypted snapshot is dropped earlier, after 5 minutes in the background.
 import { h, icon, uid } from './dom.js';
 import { fr, titleDate, dateRange } from '../fr.js';
 import { compare, diffDays, today } from '../core/dates.js';
@@ -23,7 +24,16 @@ export function openPartnerView(root) {
   const { signal } = view;
   current = view;
 
+  let shown = null;
+  // Should the app ever draw another screen over this view, the view gives up for good.
+  const isCovered = () => {
+    if (shown === null || shown.isConnected) return false;
+    view.abort();
+    return true;
+  };
   const show = (element) => {
+    if (isCovered()) return;
+    shown = element;
     root.replaceChildren(element);
     window.scrollTo(0, 0);
     // Later: at `hashchange`, main.js first locks the app, then puts this element back.
@@ -36,7 +46,9 @@ export function openPartnerView(root) {
     location.reload();
   };
   // The back gesture, when the app was already open before the link.
-  window.addEventListener('popstate', () => { if (!isShareFragment(location.hash)) leave(); }, { signal });
+  window.addEventListener('popstate', () => {
+    if (!isShareFragment(location.hash) && !isCovered()) leave();
+  }, { signal });
 
   if (!envelope) {
     show(damagedScreen(leave));

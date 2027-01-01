@@ -48,8 +48,11 @@ The additional authenticated data is bytes 0 to 37 (the whole header). `open(kin
 rejects an envelope whose kind differs from the one asked for, so a share link can never
 be restored as a backup and the reverse.
 
-- **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). File name
-  `lune-AAAA-MM-JJ.lune` (date of export), MIME type `application/octet-stream`.
+- **Backup**: plaintext = UTF-8 JSON of the full `Data` document (DATA.md). The file is text,
+  `lune-AAAA-MM-JJ.txt` (date of export), MIME type `text/plain`: one line, `LUNE-BACKUP-1:`
+  followed by the base64url envelope. Reason: Chrome lets a page share only some file types,
+  and an unknown extension is not expected to be among them. Restoring accepts this text
+  (white space around or inside it is ignored) and the bare binary envelope.
 - **Share**: plaintext = UTF-8 JSON of the `Snapshot` below.
 
 ## 2. Share link (P4)

@@ -52,9 +52,9 @@ export async function enterPeriods(page, periods) {
   await page.locator('.home').waitFor();
 }
 
-/** A new phone: the app on its welcome screen on `date`. */
-export async function openAppAt(date) {
-  const app = await openApp({ now: at(date) });
+/** A new phone: the app on its welcome screen on `date`. `options` are those of openApp. */
+export async function openAppAt(date, options = {}) {
+  const app = await openApp({ now: at(date), ...options });
   app.page.setDefaultTimeout(10000); // a failure shows quickly
   await app.page.goto(app.url);
   await button(app.page, 'Commencer').waitFor();
