@@ -74,15 +74,16 @@ Returns `{ data, added, completed, skipped }`; the last three are counts. Pure.
 - The span of an existing period is `start … end`; with a `null` end it is `start …
   min(start + 13, day before the next start in the existing list)`. The span of an imported
   period is `start … lastDay`.
-- In order, for each imported period:
-  1. same `start` as an existing period whose `end` is `null`, and the imported `end` is known
-     and leaves the data valid: fill in that end (`completed`). This is the only change ever
-     made to an existing entry;
-  2. otherwise, if its span overlaps an existing span, or at most 2 days without bleeding
-     separate them (`diffDays(end of the earlier, start of the later) <= 3`): `skipped`;
-  3. otherwise it is `added`.
-- Comparisons are made with the entries that existed before the import. Importing the same
-  file twice adds nothing. The result must pass `validateData(…, today)`.
+- Three passes:
+  1. **Complete**: each imported period with the same `start` as an existing period whose
+     `end` is `null`, and whose own `end` is known and leaves the data valid, fills in that
+     end (`completed`). This is the only change ever made to an existing entry.
+  2. **Spans**: compute the existing spans from the list after pass 1.
+  3. **Add**: each remaining imported period is `skipped` when its span overlaps an existing
+     span, or when at most 2 days without bleeding separate them (`diffDays(end of the
+     earlier, start of the later) <= 3`); otherwise it is `added`.
+- Importing the same file twice changes nothing the second time. The result must pass
+  `validateData(…, today)`.
 - `meta` is unchanged, except that completing the period of `lastAction` clears it.
 
 ## Screens

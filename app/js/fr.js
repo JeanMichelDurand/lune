@@ -256,6 +256,7 @@ export const fr = {
     found: (n) => (n === 1 ? '1 période de règles trouvée' : `${n} périodes de règles trouvées`),
     span: (a, b) => `du ${dayMonth(a, true)} au ${dayMonth(b, true)}`,
     added: (n) => (n === 0 ? 'Rien de nouveau à ajouter.' : n === 1 ? '1 sera ajoutée' : `${n} seront ajoutées`),
+    completed: (n) => (n === 1 ? '1 date de fin sera complétée' : `${n} dates de fin seront complétées`),
     unknown: (n) => (n === 1 ? "1 donnée n'a pas été reconnue et sera ignorée." : `${n} données n'ont pas été reconnues et seront ignorées.`),
     onlyDates: 'Seules les dates de vos règles sont reprises.',
     confirm: 'Importer',
