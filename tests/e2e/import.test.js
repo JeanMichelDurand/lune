@@ -1,5 +1,5 @@
 // The import screens (docs/contracts/IMPORT.md, "Screens"). Every file and date is invented.
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { addDays } from '../../app/js/core/dates.js';
 import { INFO_ZIP, INFO_ZIP_PASSWORD } from '../fixtures/clue.js';

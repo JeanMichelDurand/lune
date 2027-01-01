@@ -1,6 +1,6 @@
 // The vault in real Chromium: WebCrypto, IndexedDB and the page's own CSP.
 // All PINs and dates are invented.
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { openApp } from './helpers.js';
 

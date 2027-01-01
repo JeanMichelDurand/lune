@@ -1,11 +1,11 @@
 // The share link, on both phones. Every date, history and passphrase is invented.
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { openApp } from './helpers.js';
 import {
-  MOCKUP_HISTORY, PASSPHRASE, PIN, at, background, bodyText, button, heading, installed, launched, openAppAt, reopen,
-  typePin, using,
+  MOCKUP_HISTORY, PASSPHRASE, PIN, appFiles, at, background, bodyText, button, heading, installed, launched, openAppAt,
+  reopen, typePin, using,
 } from './ui-helpers.js';
 import { buildShareLink, openShare, readShareFragment } from '../../app/js/share/link.js';
 
@@ -194,8 +194,7 @@ test('the partner sees mockup 6; the fragment is never sent and nothing is store
         }
         return urls;
       });
-      assert.ok(cached.includes(`${app.url}index.html`));
-      for (const url of cached) assert.match(url.replace(app.url, ''), /^[\w./-]+$/, 'only files of the app, nothing of the link');
+      assert.deepEqual(cached.sort(), appFiles().map((f) => app.url + f).sort(), 'the files of the app, nothing of the link');
 
       // Leaving: nothing of the view remains, and the app starts normally.
       await button(page, LEAVE).tap();

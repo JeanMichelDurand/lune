@@ -10,7 +10,7 @@
     "lint": "node scripts/check-static.mjs && node scripts/update-sw.mjs --check",
     "update-sw": "node scripts/update-sw.mjs",
     "test:unit": "TZ=Europe/Paris node --test \"tests/unit/*.test.js\"",
-    "test:e2e": "node --test --test-concurrency=3 \"tests/e2e/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=3 --test-timeout=300000 \"tests/e2e/*.test.js\"",
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {

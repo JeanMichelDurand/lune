@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { openApp, VIEWPORT } from './helpers.js';
 

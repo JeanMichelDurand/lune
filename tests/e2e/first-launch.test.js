@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { LAST_DAY, MOCKUP_HISTORY, bodyText, button, createPin, enterPeriods, heading, openAppAt, typePin, using } from './ui-helpers.js';
 

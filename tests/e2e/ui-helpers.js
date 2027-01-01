@@ -1,5 +1,8 @@
 // Steps shared by the interface tests. Every date below is invented.
+import { readdirSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openApp } from './helpers.js';
 
 export const PIN = '135790';
@@ -123,5 +126,12 @@ export async function background(app, seconds) {
 
 /** Waits until the page is served offline; fails after the default time limit otherwise. */
 export const installed = (page) => page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+
+const APP = fileURLToPath(new URL('../../app/', import.meta.url));
+/** The files of the app that are kept offline: all of them but sw.js. */
+export const appFiles = () => readdirSync(APP, { recursive: true })
+  .filter((name) => statSync(path.join(APP, name)).isFile() && name !== 'sw.js')
+  .map((name) => name.split(path.sep).join('/'))
+  .sort();
 
 export const bodyText = (page) => page.evaluate(() => document.body.innerText);

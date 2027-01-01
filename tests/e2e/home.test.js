@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { MOCKUP_HISTORY, at, bodyText, button, launched, reopen, using } from './ui-helpers.js';
 

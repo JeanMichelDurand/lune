@@ -1,5 +1,5 @@
 // Layout and accessibility rules, checked on every screen at several sizes.
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { MOCKUP_HISTORY, button, heading, launched, using } from './ui-helpers.js';
 

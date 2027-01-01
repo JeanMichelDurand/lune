@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { openApp } from './helpers.js';

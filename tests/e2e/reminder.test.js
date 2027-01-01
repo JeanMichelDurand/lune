@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bodyText, button, launched, using } from './ui-helpers.js';

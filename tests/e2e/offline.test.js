@@ -1,6 +1,6 @@
 // Offline use: what reaches the server is read in the server's own log, which also shows the
 // requests the browser makes by itself.
-import { test } from 'node:test';
+import { test } from './test.js';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { startServer } from '../../scripts/serve.mjs';
 import { updateSw } from '../../scripts/update-sw.mjs';
 import { openApp } from './helpers.js';
-import { MOCKUP_HISTORY, at, button, createPin, enterPeriods, heading, installed, reopen, typePin, using } from './ui-helpers.js';
+import { MOCKUP_HISTORY, appFiles, at, button, createPin, enterPeriods, heading, installed, reopen, typePin, using } from './ui-helpers.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = path.resolve(import.meta.dirname, '..', '..', 'app');
@@ -35,10 +35,6 @@ const state = (page) => page.evaluate(async () => {
   const r = await navigator.serviceWorker.getRegistration();
   return { installing: !!r.installing, waiting: !!r.waiting, active: r.active?.state };
 });
-
-const appFiles = () => readdirSync(APP, { recursive: true })
-  .filter((name) => statSync(path.join(APP, name)).isFile() && name !== 'sw.js')
-  .sort();
 
 /** A copy of the app that a test can change, with its server. */
 async function withCopy(t) {
@@ -164,7 +160,7 @@ test('the cached files are byte for byte those of app/, and an unknown address s
 
     await page.waitForLoadState('networkidle');
     const from = server.log.length;
-    await assert.rejects(page.goto(`${app.url}unknown`));
+    await failsToOpen(page, `${app.url}unknown`);
     assert.deepEqual(server.log.slice(from).filter((r) => r.url !== SW), []);
   }));
 
@@ -255,6 +251,15 @@ test('a failed or partial update leaves the version in use working', async (t) =
   });
 });
 
+/**
+ * Opening `address` must end on the browser's error page. The pause lets that page settle:
+ * closing the window at once never returns on some versions of Chromium.
+ */
+async function failsToOpen(page, address, why = /ERR_/) {
+  await assert.rejects(page.goto(address), why);
+  await page.waitForTimeout(500);
+}
+
 const LOSSES = {
   'the whole cache': async () => { for (const name of await caches.keys()) await caches.delete(name); },
   'one module': async () => (await caches.open((await caches.keys())[0])).delete('js/main.js'),
@@ -274,9 +279,9 @@ for (const [what, lose] of Object.entries(LOSSES)) {
 
       // Without network at that moment: the browser's own error page, and nothing is lost.
       server.down(true);
-      await assert.rejects(page.goto(app.url), /ERR_FAILED/);
+      await failsToOpen(page, app.url, /ERR_FAILED/);
       const before = server.log.length;
-      await assert.rejects(page.goto(app.url));
+      await failsToOpen(page, app.url);
       assert.ok(server.log.slice(before).some((r) => r.url === '/lune/'), 'the worker gave way');
       server.down(false);
 
@@ -331,7 +336,7 @@ test('a stored file cut short on the disk is repaired the same way', async (t) =
   truncateSync(entries[0], statSync(entries[0]).size / 2 | 0);
 
   page = await open();
-  await assert.rejects(page.goto(server.url), /ERR_FAILED/);
+  await failsToOpen(page, server.url, /ERR_FAILED/);
   await page.close();
   page = await context.newPage();
   await page.goto(server.url);
