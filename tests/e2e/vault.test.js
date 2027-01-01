@@ -328,6 +328,38 @@ test('a save requested after changePin and before the lock is kept', () => withA
   });
 }));
 
+/** Requests several calls without waiting in between. Returns 'ok' or the error code of each. */
+const together = (page, ...calls) =>
+  page.evaluate(async (list) => {
+    const vault = await import('./js/store/vault.js');
+    return Promise.all(list.map(([fn, ...args]) => vault[fn](...args).then(() => 'ok', (e) => e.message)));
+  }, calls);
+
+test('a stale save requested with the unlock of a recreated vault is refused', () => withApp(async ({ page, secondPage }) => {
+  await call(page, 'create', PIN, A);
+  const other = await secondPage();
+  await call(other, 'wipe');
+  await call(other, 'create', OTHER_PIN, C); // rev is 1 again: only the IV differs
+  // The save is asked for while the old vault is still the open one, before and after the unlock.
+  assert.deepEqual(await together(page, ['save', B], ['unlock', OTHER_PIN], ['save', B]), ['conflict', 'ok', 'conflict']);
+  assert.deepEqual(await call(page, 'load'), C);
+  assert.deepEqual(await call(other, 'load'), C);
+  assert.equal(await call(page, 'save', A), undefined); // the new session is not stale
+  await call(page, 'lock');
+  assert.deepEqual(await call(page, 'unlock', OTHER_PIN), A);
+}));
+
+test('a stale save requested with a reload is refused', () => withApp(async ({ page, secondPage }) => {
+  await call(page, 'create', PIN, A);
+  const other = await secondPage();
+  await call(other, 'unlock', PIN);
+  await call(other, 'save', B);
+  assert.deepEqual(await together(page, ['load'], ['save', C]), ['ok', 'conflict']);
+  assert.deepEqual(await call(page, 'load'), B);
+  assert.equal(await call(page, 'save', C), undefined);
+  assert.deepEqual(await call(other, 'load'), C);
+}));
+
 test('keys are not extractable and never exported', () => withApp(async ({ page }) => {
   // Records every key WebCrypto returns to the app or receives from it.
   await page.evaluate(() => {
