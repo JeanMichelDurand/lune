@@ -152,12 +152,20 @@ alarm at 9:00 the day before (`TRIGGER:-PT15H`). No description, location, URL o
 `PRODID` is neutral. CRLF line ends.
 
 Offline (P5): `sw.js` precaches every app file at install, then answers **from the cache
-only**, never falling back to the network. Updates: the browser itself re-checks `sw.js`
-from time to time; a changed file installs a new versioned cache, used at the next cold
-start. A version is the hash of the app's files: `sw.js` holds the file list and
-that hash, written by `scripts/update-sw.mjs`, and `npm run check` fails when they are out
-of date. That browser check carries no user data and cannot be disabled by the app: it is the
-documented limit of "no request after installation".
+only**, never falling back to the network. A version is the hash of the app's files:
+`sw.js` holds the file list and that hash, written by `scripts/update-sw.mjs`, and
+`npm run check` fails when they are out of date. A changed `sw.js` installs a new versioned
+cache, used at the next cold start.
+
+Documented limit of "no request after installation" (measured in Chromium): **at each
+opening**, when the phone is online, the browser itself asks the host for `sw.js`, to look
+for an update. Nothing else is requested and no user data is sent, but the host can see the
+IP address and the time. The app cannot switch this off.
+
+Lost cache: if `index.html` is missing from the cache, `sw.js` calls
+`registration.unregister()` and returns an error, so that the next opening loads the app as
+on a first visit. Without this, the only way out would be to clear the site's data, vault
+included.
 
 GitHub Pages limit: storage belongs to the whole `<account>.github.io` origin. Another Pages
 site on the same account could read or delete the encrypted vault. The account should host
