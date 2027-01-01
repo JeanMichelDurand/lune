@@ -92,7 +92,7 @@ endPeriod(data, today)                       → Data   // one tap: end of the o
 upsertPeriod(data, {start, end}, today, originalStart?) → Data   // add or correct a period
 removePeriod(data, start)                    → Data
 undoLastAction(data)                         → Data
-mergePeriods(data, imported, today)          → { data, added, skipped }   // see IMPORT.md
+mergePeriods(data, imported, today)          → { data, added, completed, skipped }   // see IMPORT.md
 markBackup(data, today) / markShare(data, today) → Data   // called by the screen after success
 ```
 All functions are pure: they return a new object and never mutate their argument.
