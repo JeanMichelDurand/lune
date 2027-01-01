@@ -83,7 +83,11 @@ test('the kind is checked before, and bound by, the authentication', async () =>
   const relabelled = sealed.slice();
   relabelled[5] = KIND.SHARE;
   await fails(open(KIND.SHARE, relabelled, PASS), 'bad-passphrase');
-  await fails(seal(3, TEXT, PASS), 'bad-format');
+  for (const kind of [0, 3, '1', undefined]) {
+    await fails(seal(kind, TEXT, PASS), 'bad-format');
+    await fails(open(kind, sealed, PASS), 'bad-format');
+  }
+  await fails(open(3, nodeSeal(3, TEXT, PASS), PASS), 'bad-format'); // even when the file agrees
 });
 
 test('other versions, magics and iteration counts are refused', async () => {

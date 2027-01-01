@@ -146,7 +146,7 @@ async function beginAttempt() {
     const getAttempts = store.get(ATTEMPTS);
     getAttempts.onsuccess = () => { // requests complete in order: getRecord is ready
       const record = getRecord.result;
-      if (!isWellFormed(record)) {
+      if (!isWellFormed(record)) { // no PIN to check, so nothing to count
         done({ record });
         return;
       }
@@ -167,6 +167,8 @@ async function beginAttempt() {
   });
   if (retryInSeconds) throw Object.assign(new Error('too-many-attempts'), { retryInSeconds });
   if (!record) throw new Error('no-vault');
+  // Written by a later version: intact, so it must never be presented as damaged.
+  if (record.v !== 1) throw new Error('unsupported-version');
   if (!isWellFormed(record)) throw new Error('corrupt');
   return record;
 }
@@ -206,8 +208,11 @@ async function openData(dek, { iv, ct }) {
 
 // ---------- State and public interface ----------
 
-// { dek, base: { rev, iv } } while unlocked. `base` identifies the record last read or written.
+// { dek, link } while unlocked.
 let session = null;
+// { base: { rev, iv } } identifies the record last read or written by this window. It holds no
+// secret and survives lock(), so that a save requested before the lock still finds its base.
+let link = null;
 // Incremented by lock(), so that an unlock still running cannot undo it.
 let locks = 0;
 
@@ -220,6 +225,17 @@ function enqueue(task) {
 }
 
 const baseOf = (record) => ({ rev: record.rev, iv: record.data.iv });
+const sameBase = (a, b) => a.rev === b.rev && String(a.iv) === String(b.iv);
+
+/**
+ * Opens the session on a record just read or created. If another window wrote it, the link is
+ * a new one: a save requested before this reading keeps the old link and fails with 'conflict'.
+ */
+function openSession(dek, record) {
+  const base = baseOf(record);
+  if (!link || !sameBase(link.base, base)) link = { base };
+  session = { dek, link };
+}
 
 /** True when a vault is present on this device, readable or not. */
 export async function exists() {
@@ -252,7 +268,7 @@ export async function create(pin, data) {
         store.delete(ATTEMPTS);
       };
     });
-    if (locks === startedAt) session = { dek, base: baseOf(record) };
+    if (locks === startedAt) openSession(dek, record);
   });
 }
 
@@ -263,7 +279,7 @@ export async function unlock(pin) {
     const { record, dek } = await attempt(pin);
     const data = await openData(dek, record.data);
     if (locks !== startedAt) throw new Error('locked');
-    session = { dek, base: baseOf(record) };
+    openSession(dek, record);
     return data;
   });
 }
@@ -294,8 +310,7 @@ export async function load() {
       session = null;
     }
     if (session !== current) throw new Error('locked');
-    // A new object, so that a save requested before this reload still fails with 'conflict'.
-    if (record.rev !== current.base.rev) session = { dek: current.dek, base: baseOf(record) };
+    openSession(current.dek, record);
     return data;
   });
 }
@@ -306,7 +321,7 @@ export async function save(data) {
   if (!current) throw new Error('locked');
   const plaintext = serialise(data);
   return enqueue(async () => {
-    current.base = await replace(current.base, { data: await sealData(current.dek, plaintext) });
+    current.link.base = await replace(current.link.base, { data: await sealData(current.dek, plaintext) });
   });
 }
 
@@ -317,8 +332,8 @@ export async function changePin(oldPin, newPin) {
     const { record, dek } = await attempt(oldPin, true);
     const base = baseOf(record);
     const written = await replace(base, { slot: await sealSlot(newPin, dek) });
-    // If another window saved before this, the session stays behind and its next save conflicts.
-    if (session?.base.rev === base.rev && String(session.base.iv) === String(base.iv)) session.base = written;
+    // If another window saved before this, the link stays behind and the next save conflicts.
+    if (link && sameBase(link.base, base)) link.base = written;
   });
 }
 

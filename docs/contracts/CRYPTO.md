@@ -68,6 +68,11 @@ be restored as a backup and the reverse.
   (`lastEnd` is `null` when unknown or in progress.) The partner view rebuilds the ring, the
   next period and the next fertile window from these numbers with the same rules as
   PREDICTION.md sections 4 to 6, using the partner's current date.
+- The JSON is padded with trailing spaces to exactly **256 bytes** before encryption, so the
+  length of a link reveals nothing (otherwise `lastEnd: null` would show that a period is in
+  progress). An envelope of any other size is a damaged link, reported before asking for the
+  passphrase.
+- No link is created while the prediction is `late` or `stale`: it would open as outdated.
 - On opening a link: read the fragment, then remove it from the address bar with
   `history.replaceState`, ask for the passphrase, decrypt, show the read-only screen.
 - Partner mode never reads or writes the vault and stores nothing: no snapshot, no
@@ -119,6 +124,7 @@ Storage: IndexedDB database `lune`, object store `kv`, record under key `vault`:
 - `create` never overwrites an existing vault (`conflict`). `unlock` and `changePin` without a
   vault give `no-vault`.
 - If the slot opens but the data record does not authenticate, the PIN was right: `corrupt`.
+  A record with another `v` gives `unsupported-version`; no screen offers to erase it.
 - Every write of the `vault` record (`save` and `changePin`) compares `rev` with the one last
   read, inside the transaction, increments it, and throws `conflict` if another window wrote
   meanwhile; the screen then reloads the data and says so.
