@@ -45,6 +45,7 @@ export async function readImportFile(bytes, { password, today }) {
   const adapter = ADAPTERS.find((a) => a.detect(json));
   if (!adapter) throw new Error('unknown-format');
   const { days, unknownCount } = adapter.parse(json, today);
-  if (days.length === 0) throw new Error('no-periods');
+  // Period values that are all unknown mean that the format changed, not that there are none.
+  if (days.length === 0) throw new Error(unknownCount > 0 ? 'unknown-format' : 'no-periods');
   return { source: adapter.source, periods: toPeriods(days, today), unknownCount };
 }

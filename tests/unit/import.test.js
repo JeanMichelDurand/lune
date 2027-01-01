@@ -326,7 +326,8 @@ test('spotting and none are ignored and not counted; an unknown option is counte
   const ignored = [spotting, entry('2026-01-10', 'none'), entry('2026-01-11', 'spotting')];
   await code(read(json([spotting])), 'no-periods');
   await code(read(json(ignored)), 'no-periods');
-  await code(read(json([entry('2026-01-05', 'unheard')])), 'no-periods');
+  await code(read(json([...ignored, entry('2026-01-05', 'unheard')])), 'unknown-format'); // no bleeding day at all
+  await code(read(json({ data: [{ day: '2026-01-05', period: 'unheard' }] })), 'unknown-format');
   const result = await read(json([...ignored, ...HISTORY,
     entry('2026-01-12', 'unheard'), entry('2026-01-13', 'toString'),
     { date: '2026-01-14', type: 'period' }, { date: '2026-01-15', type: 'period', value: 'light' }]));
