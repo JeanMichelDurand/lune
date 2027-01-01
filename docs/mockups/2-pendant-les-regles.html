@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pendant les règles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B4B6B}a:hover{color:#2B1B3D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F4F8; color: #2B1B3D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="flex-grow: 1; padding: 28px 24px 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 13px; font-weight: 500; color: #5B4B6B">Aujourd'hui</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">Mercredi 13 janvier</h1>
+</div>
+<a href="Partage.dc.html" aria-label="Partager et sauvegarder" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #2B1B3D">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7h14v-7"/></svg>
+</a>
+</div>
+<div style="background: #2B1B3D; color: #FFFFFF; border-radius: 16px; padding: 6px 6px 6px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px">
+<div>Début enregistré : hier, 12 janvier</div>
+<button type="button" style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #43305A; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600">Annuler</button>
+</div>
+<div style="position: relative; width: 260px; height: 260px; align-self: center">
+<svg role="img" aria-label="Cycle de 28 jours, jour 2" width="260" height="260" viewBox="0 0 280 280">
+<g transform="rotate(-90 140 140)" fill="none" stroke-width="20">
+<circle cx="140" cy="140" r="116" stroke="#E6DFEC"/>
+<circle cx="140" cy="140" r="116" stroke="#B3245A" stroke-dasharray="130.1 728.8"/>
+<circle cx="140" cy="140" r="116" stroke="#2A9D8F" stroke-dasharray="182.2 728.8" stroke-dashoffset="-234.3"/>
+</g>
+<circle cx="127.1" cy="255.3" r="4" fill="#FFFFFF"/>
+<circle cx="178.3" cy="30.5" r="13" fill="#FFFFFF" stroke="#2B1B3D" stroke-width="4"/>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+<div style="font-size: 14px; font-weight: 500; color: #5B4B6B">Jour</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; font-weight: 700; line-height: 72px; color: #B3245A">2</div>
+<div style="font-size: 14px; font-weight: 500; color: #5B4B6B">des règles</div>
+</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 500; color: #5B4B6B">Fin prévue</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">dans 3 jours</div>
+<div style="font-size: 14px; color: #5B4B6B">vers le samedi 16 janvier, d'après vos 4 derniers cycles</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<button type="button" style="height: 68px; box-sizing: border-box; border: 2px solid #B3245A; border-radius: 34px; background: #FFFFFF; color: #B3245A; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+Mes règles sont terminées
+</button>
+<a href="Historique.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500">Corriger la date de début</a>
+</div>
+</div>
+<nav style="height: 72px; background: #FFFFFF; border-top: 1px solid #E6DFEC; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 12px; font-weight: 600">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B3245A">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>Aujourd'hui</a>
+<a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16"/><path d="M9 3v4"/><path d="M15 3v4"/></svg>Calendrier</a>
+<a href="Historique.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14"/><path d="M5 12h14"/><path d="M5 17h14"/></svg>Historique</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
