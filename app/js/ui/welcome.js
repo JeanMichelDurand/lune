@@ -42,11 +42,12 @@ function showPinChoice(app, data, onCreated) {
     try {
       await vault.create(pin, data);
     } catch (err) {
+      if (!pad.element.isConnected) return;
       toast(err.message === 'conflict' ? fr.errors.conflict : fr.errors.storage);
       await app.start(); // another window may have finished the first launch
       return;
     }
-    onCreated();
+    if (pad.element.isConnected) onCreated();
   });
   app.show(pad.element);
 }

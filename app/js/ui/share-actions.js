@@ -15,7 +15,7 @@ export async function addToCalendar(context) {
 /**
  * P4: called at start-up before the vault is read, and again on `hashchange`. When the
  * address holds a `#s=` link, removes it from the address bar, shows the read-only view in
- * `root` and returns true: the app then shows neither the PIN screen nor any other screen.
+ * `root` and returns true as soon as it has drawn something: the app then shows neither the PIN screen nor any other screen.
  */
 export async function openSharedView(root) {
   return false;

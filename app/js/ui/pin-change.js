@@ -41,6 +41,7 @@ export function pinChangeScreen(ctx) {
       askCurrent();
       if (err.message === 'bad-pin') pad.say(t.wrong);
       else if (err.message === 'too-many-attempts') waitOn(pad, err.retryInSeconds);
+      else if (err.message === 'unsupported-version') pad.say(fr.errors.unknownFormat);
       else pad.say(fr.errors.notSaved);
     }
   }
