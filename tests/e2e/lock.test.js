@@ -252,7 +252,7 @@ test('a share link that arrives during start-up is not covered by another screen
   const slow = (source) => source.replace('async function exists() {', `async function exists() {
     window.asked = true;
     await new Promise((r) => setTimeout(r, 400));`);
-  await using(openApp({ now: at('2027-01-01') }), async (app) => {
+  await using(openApp({ now: at('2027-01-01'), serviceWorkers: 'block' }), async (app) => {
     const { page } = app;
     page.setDefaultTimeout(10000);
     await patchModule(app, 'ui/share-actions.js', withView);
