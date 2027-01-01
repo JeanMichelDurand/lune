@@ -308,6 +308,8 @@ export const fr = {
   errors: {
     generic: "Quelque chose n'a pas fonctionné. Réessayez.",
     corrupt: 'Les données de ce téléphone sont endommagées. Restaurez une sauvegarde.',
+    unreadable: "Vos données n'ont pas pu être lues. Vérifiez la date du téléphone, puis réessayez. Rien n'a été modifié.",
+    retry: 'Réessayer',
     corruptNext: 'Effacez d\'abord les données de ce téléphone, puis choisissez votre sauvegarde.',
     conflict: 'Vos données ont été modifiées dans une autre fenêtre. Elles viennent d\'être rechargées.',
     storage: "Le stockage du téléphone n'est pas disponible.",

@@ -147,6 +147,26 @@ test('"another day" opens the sheet and records a start in the past', () =>
     await see(app, 'Jour\n2\ndes règles');
   }));
 
+test('after travelling west, a start recorded "tomorrow" counts as day 1', () =>
+  using(launched('2027-01-13', MOCKUP_HISTORY), async (app) => {
+    await button(app.page, 'Mes règles ont commencé').tap();
+    await button(app.page, 'Mes règles sont terminées').waitFor();
+    await reopen(app, '2027-01-12');
+    await see(app, 'Jour\n1\ndes règles', 'Début enregistré\u00a0: demain, 13 janvier');
+  }));
+
+test('when the phone refuses to store, the app says so and shows nothing as recorded', () =>
+  using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await page.evaluate(() => {
+      IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    });
+    await button(page, 'Mes règles ont commencé').tap();
+    await page.getByText("Le stockage du téléphone n'est pas disponible.").waitFor();
+    await button(page, 'Mes règles ont commencé').waitFor();
+    await seeNot(app, 'Début enregistré');
+  }));
+
 test('the screen follows the day when the app stays open', () =>
   using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
     await app.page.clock.setFixedTime(new Date(at('2027-01-02', '00:00:10')));

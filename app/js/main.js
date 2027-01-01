@@ -1,6 +1,7 @@
 // Entry point: start-up, routing between screens, lock state.
 import { fr } from './fr.js';
 import { today } from './core/dates.js';
+import { validateData } from './core/model.js';
 import { computeCycle } from './core/predict.js';
 import * as vault from './store/vault.js';
 import { h, icon } from './ui/dom.js';
@@ -140,7 +141,7 @@ async function commitNow(mutate, rethrow) {
     if (mine !== session) return false;
     if (err.message === 'conflict') await reload();
     else if (err.message === 'locked') await start();
-    else toast(fr.errors.generic);
+    else toast(fr.errors.storage); // nothing was saved: the screen keeps the old data
     return false;
   }
   if (mine !== session) return false;
@@ -160,7 +161,11 @@ async function reload() {
     return;
   }
   if (mine !== session) return;
-  ctx.data = data;
+  try {
+    ctx.data = validateData(data, today());
+  } catch {
+    return showUnreadable();
+  }
   refresh();
   toast(fr.errors.conflict);
 }
@@ -185,10 +190,27 @@ function lock() {
   showLock(app);
 }
 
+/**
+ * The data was decrypted but breaks a rule, for example because the phone's clock is wrong.
+ * It is left untouched: nothing is saved and erasing is not offered here.
+ */
+function showUnreadable() {
+  forget();
+  show(h('main', { class: 'screen plain' },
+    h('h1', { tabindex: '-1' }, fr.appName),
+    h('p', { role: 'alert' }, fr.errors.unreadable),
+    h('button', { type: 'button', class: 'btn btn-primary', onclick: start }, fr.errors.retry)));
+}
+
 /** The vault is open: shows the app. */
 function enter(data, first = 'home') {
   clearMessages();
-  ctx.data = data;
+  try {
+    ctx.data = validateData(data, today());
+  } catch {
+    showUnreadable();
+    return;
+  }
   vault.requestPersistence().catch(() => {}); // Chrome may accept later what it refused first
   go(first);
 }

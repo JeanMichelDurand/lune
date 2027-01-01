@@ -34,18 +34,20 @@ export function cycleRing(cycle) {
   const dayOf = (date) => diffDays(cycle.last.start, date) + 1;
   const { current } = cycle;
   const ovulation = current ? dayOf(current.ovulation) : 0;
+  // After travelling west, a start can be "tomorrow": the count still begins at 1.
+  const cycleDay = Math.max(1, cycle.cycleDay);
   const inPeriod = cycle.periodDay !== null && cycle.periodDay !== undefined;
   return h('div', { class: 'ring' },
-    s('svg', { role: 'img', 'aria-label': fr.home.ringLabel(n, cycle.cycleDay), viewBox: '0 0 280 280' },
+    s('svg', { role: 'img', 'aria-label': fr.home.ringLabel(n, cycleDay), viewBox: '0 0 280 280' },
       s('g', { transform: `rotate(-90 ${CENTRE} ${CENTRE})`, fill: 'none', 'stroke-width': 20 },
         circle({ class: 'ring-track' }),
         arc(1, cycle.periodLength, n, 'ring-period'),
         current && arc(dayOf(current.fertileStart), dayOf(current.fertileEnd), n, 'ring-fertile')),
       ovulation >= 1 && ovulation <= n && s('circle', { class: 'ring-ovulation', r: 4, ...point(ovulation, n) }),
-      s('circle', { class: 'ring-today', r: 13, 'stroke-width': 4, ...point(cycle.cycleDay, n) })),
+      s('circle', { class: 'ring-today', r: 13, 'stroke-width': 4, ...point(cycleDay, n) })),
     h('div', { class: 'ring-text', 'aria-hidden': 'true' },
       h('div', null, fr.home.day),
-      h('div', { class: inPeriod ? 'ring-day ring-day-period' : 'ring-day' }, String(inPeriod ? cycle.periodDay : cycle.cycleDay)),
+      h('div', { class: inPeriod ? 'ring-day ring-day-period' : 'ring-day' }, String(inPeriod ? Math.max(1, cycle.periodDay) : cycleDay)),
       h('div', null, inPeriod ? fr.home.ofPeriod : fr.home.ofCycle)));
 }
 

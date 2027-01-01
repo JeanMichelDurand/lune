@@ -113,6 +113,22 @@ test('damaged data: an explanation instead of a blank screen', () =>
     await button(page, 'Effacer les données de ce téléphone').waitFor();
   }));
 
+test('a wrong phone clock: an error, no way to erase, and the data is intact afterwards', () =>
+  using(launched('2027-01-01', MOCKUP_HISTORY), async (app) => {
+    const { page } = app;
+    await page.clock.setFixedTime(new Date(at('2026-02-01')));
+    await page.reload();
+    await heading(page, 'Entrez votre code');
+    await typePin(page);
+    await page.getByText(/Vérifiez la date du téléphone/).waitFor();
+    assert.equal(await page.getByRole('button').count(), 1);
+    await page.clock.setFixedTime(new Date(at('2027-01-01')));
+    await button(page, 'Réessayer').tap();
+    await typePin(page);
+    await page.locator('.home').waitFor();
+    assert.match(await bodyText(page), /dans 11 jours/);
+  }));
+
 test('a change made in another window is reloaded, and said', () =>
   using(launched('2027-01-12', MOCKUP_HISTORY), async (app) => {
     const { page } = app;
