@@ -243,10 +243,12 @@ test('period in progress, then its usual length has passed without a known end',
 test('around the expected date, then an outdated link: a late period is never announced', async () => {
   await withView('2027-01-14', {}, (app, text) => { // next.latest
     assert.match(text, /Prochaines règles\s+prévues ces jours-ci/);
+    assert.ok(text.includes(REOPEN));
   });
   for (const date of ['2027-01-15', '2027-06-01']) { // late, then stale
     await withView(date, {}, (app, text) => {
       assert.match(text, /Ce lien est ancien\. Demandez-lui un nouveau lien\./);
+      assert.ok(!text.includes(REOPEN), 'the same link would be outdated again');
       assert.match(text, /Partagé le lundi 28 décembre\./);
       assert.match(text, /moyen de contraception/);
       assert.doesNotMatch(text, /retard|Jour\s+\d|vers le|au \d/);

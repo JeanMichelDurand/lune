@@ -199,7 +199,7 @@ test('sharing the backup: recorded only once it has left, neutral outside the ap
     await button(page, 'Exporter').tap();
     await page.getByText(/^Elle vous sera demandée pour restaurer vos données sur un autre téléphone\./).waitFor();
     await page.getByText(/^Une phrase secrète oubliée ne peut pas être retrouvée/).waitFor();
-    await page.getByText(/Choisissez-en une différente de celle du partage\.$/).waitFor();
+    await page.getByText(/Notez-la ailleurs, et prenez-en une différente de celle du partage\.$/).waitFor();
     let ready;
     await app.assertNoRequestDuring(async () => {
       ready = await choosePassphrase(page);

@@ -202,7 +202,7 @@ export const fr = {
       "Android peut effacer les données d'une application web. Pensez à exporter une sauvegarde.",
     backupPassTitle: 'Phrase secrète de la sauvegarde',
     backupPassText:
-      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Gardez-la ailleurs que sur celui-ci. Choisissez-en une différente de celle du partage.",
+      "Elle vous sera demandée pour restaurer vos données sur un autre téléphone. Notez-la ailleurs, et prenez-en une différente de celle du partage.",
     backupReady: 'La sauvegarde est prête.',
     backupReadyText:
       'Envoyez-la par exemple vers Google Drive, ou à vous-même par e-mail\u00a0: elle vous servira si ce téléphone est perdu ou cassé.',

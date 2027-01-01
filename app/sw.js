@@ -3,7 +3,7 @@
 // A new version waits until no window of the app is open: there is no skipWaiting on purpose.
 
 // <generated> by `npm run update-sw`, do not edit by hand
-const VERSION = 'ca3b1a90c98e55b8';
+const VERSION = '3c90fd894e9a2158';
 const FILES = {
   'css/app.css': 'sha256-LlEls81AUqIEN2bDlCmpHZJhapTBv87ljjh0Gh78P0A=',
   'fonts/LICENSE-inter.txt': 'sha256-W5MhpCmM/razQ1QWShw6/D2xFFaZhMUCubNdmI/VjFc=',
@@ -17,7 +17,7 @@ const FILES = {
   'js/core/dates.js': 'sha256-8FKpBWXNf/cuV+eVcOjJVY0wv0EkoU3dyel2S9Ui1DI=',
   'js/core/model.js': 'sha256-8BGNMgwE8tAZpAcew5dml+6vSwf5CXLjVWizmQ4nZeg=',
   'js/core/predict.js': 'sha256-R4Lg7brPG0OL6WX83KtScobMR0tGyEZqZ69a0kckOHQ=',
-  'js/fr.js': 'sha256-ptMUBulDl1eH30hNOEXK8YxGgvJ+WE5/bRZCNOVJIec=',
+  'js/fr.js': 'sha256-pAJ40HgFofDI7CHhIe7UC/VAVi9MUEjdnS4eFF3R1Hs=',
   'js/ics.js': 'sha256-/l9GsxUqEVpW6S1IGfxgg4hR6gTWkEK4H4twUc4KHWU=',
   'js/import/clue.js': 'sha256-nGL9KI09QLMr+k+a+XzphuKGODR7WXRoefKeYfaJo5c=',
   'js/import/index.js': 'sha256-AakF7eNyIx2FNL7wVs1h5HApF2K06JBAUzMeBeLbaPs=',
@@ -44,7 +44,7 @@ const FILES = {
   'js/ui/lock-screen.js': 'sha256-x/Y7dG0ssCyyIgZUKOyXSp+hiWaXG+UNtUsEVpxFN0I=',
   'js/ui/messages.js': 'sha256-2Omepl5s+T/phJDz33PFnVG1xSnXHNMy3fJwkUR+oMc=',
   'js/ui/partner-link.js': 'sha256-f45sRsi4vTNz5gROGvKgbkxA3Gy2gvuNpEZOdoQx4Cg=',
-  'js/ui/partner-view.js': 'sha256-f+h9QeOwOWwnlWdrzU0mafkPiBYwk2gTutbUihhy4Rs=',
+  'js/ui/partner-view.js': 'sha256-WO3zbt+CqMG2qeMbIft95T9P6UZu5F7mVHk5K9Jrwrk=',
   'js/ui/passphrase.js': 'sha256-WJN58drgnuCRx2HSVoYeGb26MriFChj9wiRp4T5Xjuw=',
   'js/ui/period-fields.js': 'sha256-FsK5C8yx+mXkYhBBIwF+r6Nco/vjcVMH3Ruh9yLIYVY=',
   'js/ui/pin-attempts.js': 'sha256-4/mig2nJYxegK25JKWNYPIC0RS0EY5dpWwg0NQjYSKk=',
